@@ -1,28 +1,33 @@
 # ktiro
 
-A clickable prototype of an end-to-end, intent-driven software factory. It is demo data only: nothing is persisted,
-nothing talks to a forge or a cluster, and a reload resets the story. Its job is to make the way of working concrete
-enough to argue about.
+An end-to-end, intent-driven software factory. Today it is a clickable prototype on demo data (`ui/`): nothing is
+persisted, nothing talks to a forge or a cluster, and a reload resets the story. Its job is to make the way of working
+concrete enough to argue about. The real system is being built alongside it in Go: the `ktiro` CLI (`cmd/ktiro`) and the
+`Tenant` API (`api/v1alpha1`) first, then the controller and server. The decisions behind it are in
+[`docs/adr/`](docs/adr/README.md).
 
 The demo tenant is **Ledgerline**, a fictional B2B billing platform with eight repositories, six people and nine agents.
 
 ```sh
 git submodule update --init && mise trust --all   # once per clone
-make dev                                          # http://localhost:5173, hot reload
-make build                                        # one self-contained dist/index.html
+make dev                                          # the prototype on http://localhost:5173, hot reload
+make build                                        # ui/dist/index.html, then every binary into bin/
+make ci                                           # lint, test, build, docs-build: what CI runs
 make screenshots                                  # every view, both themes (outside the Claude Code sandbox)
 ```
 
-The stack matches patchy's status page: Preact, Bun and Tailwind 4, on the shared toolchain's `node` archetype. The
-palette is patchy's, re-tinted from verdigris toward azure (`src/styles/tokens.css`).
+The repo is on the shared toolchain's `go` archetype, laid out like patchy. The UI matches patchy's status page: Preact,
+Bun and Tailwind 4, bundled into one self-contained page that the Go build embeds under `-tags withui`
+(`ui/embed_ui.go`). The palette is patchy's, re-tinted from verdigris toward azure (`ui/src/styles/tokens.css`).
 
 ## Deploying
 
 The code, its image and its manifests live together in this repo, on the same supply chain as the platform's other
 applications:
 
-- `server.ts` and the `Dockerfile`: the page plus a tiny Bun server (gzip, ETag, CSP, `/_/healthz`, `/_/version`),
-  compiled to one binary on distroless for amd64 and arm64. `bun run start` serves the last build locally.
+- `ui/server.ts` and the `Dockerfile`: the page plus a tiny Bun server (gzip, ETag, CSP, `/_/healthz`, `/_/version`),
+  compiled to one binary on distroless for amd64 and arm64. `bun run --cwd ui start` serves the last build locally.
+  `cmd/ktiro-server` replaces it in M6.
 - `patchy.yaml`: `patchy build` publishes `images/ktiro` and the `manifests/ktiro` Flux artifact. The release workflow
   signs both on every push to `main` as an edge build (`<version>-edge.<timestamp>.g<commit>`), and promotes the newest
   one to `vX.Y.Z` when release-please cuts a release.
@@ -112,12 +117,16 @@ Use **Preview as** (top right) to switch persona; each one has something waiting
 
 ## Layout
 
-| Path                    | What                                                                    |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `src/types.ts`          | The domain: intents, phases, gates, outcomes, questions, merge sets     |
-| `src/data/`             | Demo data: the tenant, people, agents, repositories and intents         |
-| `src/store.ts`          | In-memory state and the scripted flows (answers, gates, merges, canary) |
-| `src/priority.ts`       | Pull order, WIP limits and the bug reserve                              |
-| `src/components/`       | Shared UI: phase rail, thread and question cards, evidence, pills       |
-| `src/views/`            | One file per view                                                       |
-| `src/styles/tokens.css` | The palette, both themes                                                |
+| Path                       | What                                                                    |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `cmd/ktiro/`               | The `ktiro` CLI                                                         |
+| `api/v1alpha1/`            | The `Tenant` CRD (CRDs generated into `manifests/crds/`)                |
+| `internal/`                | The Go packages behind the binaries                                     |
+| `docs/adr/`                | Architecture decision records                                           |
+| `ui/src/types.ts`          | The domain: intents, phases, gates, outcomes, questions, merge sets     |
+| `ui/src/data/`             | Demo data: the tenant, people, agents, repositories and intents         |
+| `ui/src/store.ts`          | In-memory state and the scripted flows (answers, gates, merges, canary) |
+| `ui/src/priority.ts`       | Pull order, WIP limits and the bug reserve                              |
+| `ui/src/components/`       | Shared UI: phase rail, thread and question cards, evidence, pills       |
+| `ui/src/views/`            | One file per view                                                       |
+| `ui/src/styles/tokens.css` | The palette, both themes                                                |
