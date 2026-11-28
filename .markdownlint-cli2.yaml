@@ -12,7 +12,8 @@ globs:
     - "**/*.md"
 
 ignores:
-    - "node_modules/**"
-    - "dist/**"
+    - "**/node_modules/**"
+    - "**/dist/**"
+    - "coverage/**"
     - ".claude/**"
     - ".mise/**"

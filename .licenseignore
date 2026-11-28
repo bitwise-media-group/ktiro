@@ -1,6 +1,8 @@
 .git/**
 .mise/**
-node_modules/**
-dist/**
-screenshots/**
+**/node_modules/**
+**/dist/**
+**/screenshots/**
+bin/**
+coverage/**
 commit.sh

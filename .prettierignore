@@ -1,8 +1,10 @@
 # Shared toolchain submodule (linted in its own repo)
 .mise/
 
-dist/
-node_modules/
-screenshots/
-bun.lock
+**/dist/
+**/node_modules/
+**/screenshots/
+**/bun.lock
+bin/
+coverage/
 .claude/

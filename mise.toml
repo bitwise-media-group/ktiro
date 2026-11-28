@@ -2,20 +2,43 @@
 # SPDX-License-Identifier: MIT
 #
 # ktiro consumes the shared toolchain (bitwise-media-group/toolchain) as the
-# .mise/ submodule, on the node archetype: bun is the shared pin (runtime,
-# package manager, bundler and type checker), the common tasks come from
-# common/, and the Makefile is a thin forwarder. Repo-local tasks live in
-# tasks.toml.
+# .mise/ submodule, on the go archetype, mirroring patchy: pinned tools come
+# from its config.toml (loaded natively as .mise/config.toml), the shared
+# tasks from common/ and archetypes/go/, and the Makefile is a thin forwarder.
+# The Go runtime, govulncheck and the repo-local tools are pinned below
+# (locked in mise.lock); repo-local tasks live in tasks.toml, among them the
+# bun-built UI under ui/ (on the shared bun pin), which the Go build embeds.
 
 [settings]
 lockfile = true
 locked = true
 minimum_release_age = "7d"
 
+[vars]
+# ktiro is multi-binary (cmd/ktiro now, ktiro-controller in M5 and
+# ktiro-server in M6), so tasks.toml redefines the archetype's `build` with a
+# loop (hack/build.sh); app/app_pkg exist only so the archetype's single-app
+# go-build task stays renderable.
+app = "ktiro"
+app_pkg = "./cmd/ktiro"
+
 [task_config]
-# common first, then exactly one archetype, then the repo-local tasks.toml.
+# common first, then exactly one archetype, then the repo-local tasks.toml,
+# included AFTER the archetype so its same-named tasks (lint, build, ci, pr)
+# replace the archetype's definitions (later includes win whole-task).
 includes = [
   ".mise/common/tasks.toml",
-  ".mise/archetypes/node/tasks.toml",
+  ".mise/archetypes/go/tasks.toml",
   "tasks.toml",
 ]
+
+# The Go runtime and govulncheck (go-installed by that same Go): the toolchain
+# leaves both to each Go repo. controller-gen and setup-envtest generate and
+# test api/v1alpha1 (hack/codegen.sh, hack/envtest.sh); setup-envtest tracks
+# the controller-runtime minor pinned in go.mod. All four match patchy's pins
+# so the two module graphs stay aligned while code moves across.
+[tools]
+go = "1.27.4"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.8.0"
+"go:sigs.k8s.io/controller-tools/cmd/controller-gen" = "v0.23.0"
+"go:sigs.k8s.io/controller-runtime/tools/setup-envtest" = "v0.25.3"

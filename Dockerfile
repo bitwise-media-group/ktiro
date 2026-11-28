@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: MIT
 
 # The ktiro image, built by `patchy build` (patchy.yaml) for linux/amd64 and
-# linux/arm64. The builder runs on the build host's own platform: it builds
-# the single-file page (build.ts), then cross-compiles server.ts into one
+# linux/arm64. It is still the prototype: everything it builds lives under
+# ui/, and the Go binaries take over in M6 (cmd/ktiro-server, which embeds the
+# same page). The builder runs on the build host's own platform: it builds
+# the single-file page (ui/build.ts), then cross-compiles ui/server.ts into one
 # self-contained binary for the target (bun build --compile --target), so an
 # arm64 image never builds under emulation. VERSION and COMMIT arrive as build
 # args from patchy.yaml and surface at /_/version.
@@ -19,11 +21,11 @@ FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3
 ARG TARGETARCH
 
 WORKDIR /src
-COPY package.json bun.lock bunfig.toml ./
+COPY ui/package.json ui/bun.lock ui/bunfig.toml ./
 RUN bun install --frozen-lockfile --ignore-scripts
 
-COPY tsconfig.json build.ts index.html server.ts ./
-COPY src/ src/
+COPY ui/tsconfig.json ui/build.ts ui/index.html ui/server.ts ./
+COPY ui/src/ src/
 RUN bun build.ts
 
 # x64-baseline runs on every amd64 CPU (no AVX2 requirement on older nodes).

@@ -1,14 +1,129 @@
 # Copyright 2026 Bitwise Media Group Ltd.
 # SPDX-License-Identifier: MIT
 #
-# Repo-local tasks, on top of the node archetype's lint / build / test / ci / pr.
+# Repo-local tasks, on top of the go archetype's tidy / fmt / lint / test /
+# build / ci / pr. The UI (ui/, the Preact prototype) is bun end to end on the
+# shared toolchain's bun pin, as patchy's status page is: the Go build embeds
+# its single-file bundle under -tags withui.
 
+# The UI bundle: ui/build.ts runs Bun.build (compile + browser target, with
+# the Tailwind plugin) into one inlined ui/dist/index.html, which
+# ui/embed_ui.go embeds. dist/ is git-ignored; sources/outputs rerun bun only
+# when the UI sources change. `bun run build` type-checks first.
+[ui]
+description = "build the UI bundle (ui/dist/index.html)"
+dir = "{{config_root}}"
+sources = [
+  "ui/package.json",
+  "ui/bun.lock",
+  "ui/index.html",
+  "ui/build.ts",
+  "ui/bunfig.toml",
+  "ui/tsconfig.json",
+  "ui/src/**/*",
+]
+outputs = ["ui/dist/index.html"]
+run = [
+  "bun install --cwd ui --frozen-lockfile --ignore-scripts",
+  "bun run --cwd ui build",
+]
+
+# Check-mode pass for the UI, wired into the lint rollup below: the type check
+# (bun check, through the package.json script).
+[ui-lint]
+hide = true
+dir = "{{config_root}}"
+run = [
+  "bun install --cwd ui --frozen-lockfile --ignore-scripts",
+  "bun run --cwd ui typecheck",
+]
+
+# The prototype on Bun's dev server with hot reload, on its in-memory demo
+# data (ui/src/data). `serve` is the docs site.
 [dev]
-description = "run the prototype on http://localhost:5173 with hot reload (serve is the docs site)"
-depends = ["node-install"]
-run = "bun run dev"
+description = "run the UI prototype on http://localhost:5173 with hot reload"
+dir = "{{config_root}}/ui"
+raw = true
+run = [
+  "bun install --frozen-lockfile --ignore-scripts",
+  "bun run dev",
+]
 
 [screenshots]
-description = "capture every view in both themes into screenshots/ (outside the Claude Code sandbox)"
-depends = ["node-install"]
-run = "bun run screenshots"
+description = "capture every view in both themes into ui/screenshots/ (outside the Claude Code sandbox)"
+dir = "{{config_root}}/ui"
+run = [
+  "bun install --frozen-lockfile --ignore-scripts",
+  "bun run screenshots",
+]
+
+# Everything derived from api/v1alpha1: deepcopy methods (controller-gen
+# object) and the CRD manifests under manifests/crds (hack/codegen.sh). CI
+# treats a dirty tree after this task as drift.
+[codegen]
+description = "regenerate deepcopy + CRD manifests from api/v1alpha1"
+dir = "{{config_root}}"
+run = "./hack/codegen.sh"
+
+# Tests that need a real API server (CRD schema validation): setup-envtest
+# provisions kube-apiserver/etcd, then the suites that skip without
+# KUBEBUILDER_ASSETS run for real.
+[envtest]
+description = "run envtest-backed tests (real kube-apiserver)"
+dir = "{{config_root}}"
+run = "./hack/envtest.sh"
+
+# The image is still the prototype (Dockerfile, ui/server.ts) until
+# cmd/ktiro-server replaces it in M6. This builds every patchy.yaml entry
+# (the image for both architectures, and the manifests artifact) without
+# pushing anything. VERSION is the release workflow's (the open release
+# PR's next version); a placeholder stands in locally.
+[image-check]
+description = "build the patchy.yaml entries without publishing (patchy build --all --dry-run)"
+dir = "{{config_root}}"
+run = 'VERSION="${VERSION:-0.0.0}" GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse HEAD)}" patchy build --all --dry-run'
+
+# Redefines the archetype's lint: its checks plus the UI type check.
+[lint]
+description = "all check-mode static analysis (go, ui, prose, license, containers, shell, workflows)"
+run = [
+  { task = "license-check" },
+  { task = "go-lint" },
+  { task = "ui-lint" },
+  { task = "lint-containers" },
+  { task = "lint-shell" },
+  { task = "lint-workflows" },
+  { task = "lint-prose" },
+]
+
+# Redefines the archetype's build task (whole-task replacement): ktiro is
+# multi-binary, so the single-app go-build is replaced by a loop over cmd/
+# (hack/build.sh). The ui task runs first so the withui build can embed
+# ui/dist.
+[build]
+description = "build the UI bundle and every ktiro binary into bin/"
+dir = "{{config_root}}"
+run = [{ task = "ui" }, "./hack/build.sh"]
+
+[ci]
+description = "the gates the reusable CI workflow runs"
+run = [
+  { task = "lint" },
+  { task = "test" },
+  { task = "build" },
+  { task = "docs-build" },
+]
+
+[pr]
+description = "full local gate before a pull request"
+run = [
+  { task = "tidy" },
+  { task = "fmt" },
+  { task = "lint" },
+  { task = "test" },
+  { task = "build" },
+  { task = "envtest" },
+  { task = "image-check" },
+  { task = "docs-build" },
+  { task = "commit" },
+]

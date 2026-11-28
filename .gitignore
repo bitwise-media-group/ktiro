@@ -1,6 +1,10 @@
 # build artifacts
+/bin/
 dist/
 node_modules/
+
+# coverage (mise run test)
+/coverage/
 
 # screenshot output (mise run screenshots)
 screenshots/
