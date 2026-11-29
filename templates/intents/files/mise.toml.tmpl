@@ -1,0 +1,34 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# {{ .Tenant.Org }}/ktiro-intents consumes the shared toolchain
+# ({{ .Tenant.Org }}/toolchain) as the .mise/ submodule. mise loads its
+# config.toml natively as .mise/config.toml (the pinned prose, license and
+# workflow linters, and the [vars] defaults), and this file selects the task
+# files. The repository is Markdown and YAML with nothing to build or test, so
+# it takes the common task set and no archetype; tasks.toml adds the record
+# contract (ktiro lint) to the lint rollup. The Makefile is a thin forwarder.
+#
+# Rendered from ktiro's intents template (.ktiro/template.lock).
+
+[settings]
+# ktiro is a first-party CLI: exempt it from the toolchain's release-age
+# cooldown so a ktiro release reaches lint at once. Lists merge with the
+# toolchain's own excludes.
+minimum_release_age_excludes = ["go:github.com/bitwise-media-group/ktiro/cmd/ktiro"]
+
+[vars]
+# The copyright holder `mise run license` stamps into new files.
+license_holder = "{{ .License.Holder }}"
+
+[task_config]
+# common first, then the repo-local tasks.toml, whose `lint` replaces
+# common's rollup (later includes win whole-task).
+includes = [".mise/common/tasks.toml", "tasks.toml"]
+
+# The ktiro CLI, which `ktiro lint` runs from, built by the pinned Go (the go
+# backend needs it). mise.lock locks both; bump the Go pin and its lock entry
+# together.
+[tools]
+go = "1.27.4"
+"go:github.com/bitwise-media-group/ktiro/cmd/ktiro" = "{{ .Ktiro.Version }}"

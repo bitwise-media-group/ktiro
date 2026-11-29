@@ -1,0 +1,61 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The tenant's agents, in its own namespace. `kubectl kustomize .` renders
+# everything that reaches the cluster; manifests/skills-bundle.yaml only feeds
+# the replacements below and is dropped from the output.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: {{ .Namespace | toJson }}
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: ktiro
+      ktiro.bitwisemedia.uk/tenant: {{ .Tenant.Name | toJson }}
+resources:
+  - manifests/runtime.yaml
+  - manifests/tools.yaml
+  - manifests/skills-bundle.yaml
+  - agents/orchestrator/agent.yaml
+  - agents/definer/agent.yaml
+  - agents/planner/agent.yaml
+  - agents/engineering/agent.yaml
+  - agents/review/agent.yaml
+  - agents/security/agent.yaml
+  - agents/operations/agent.yaml
+  - agents/knowledge/agent.yaml
+  - agents/process/agent.yaml
+# One ConfigMap per system prompt, named <agent>-prompt with key system.md.
+# Stable names, because AgentTemplate.spec.systemPromptFrom is not a field
+# kustomize knows to rewrite to a hashed name.
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: orchestrator-prompt
+    files: [system.md=agents/orchestrator/system.md]
+  - name: definer-prompt
+    files: [system.md=agents/definer/system.md]
+  - name: planner-prompt
+    files: [system.md=agents/planner/system.md]
+  - name: engineering-prompt
+    files: [system.md=agents/engineering/system.md]
+  - name: review-prompt
+    files: [system.md=agents/review/system.md]
+  - name: security-prompt
+    files: [system.md=agents/security/system.md]
+  - name: operations-prompt
+    files: [system.md=agents/operations/system.md]
+  - name: knowledge-prompt
+    files: [system.md=agents/knowledge/system.md]
+  - name: process-prompt
+    files: [system.md=agents/process/system.md]
+replacements:
+  - source:
+      kind: ConfigMap
+      name: skills-bundle
+      fieldPath: data.oci
+    targets:
+      - select:
+          group: api.kagent.dev
+          kind: AgentTemplate
+        fieldPaths:
+          - spec.skills.*.source.oci

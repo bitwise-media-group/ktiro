@@ -1,0 +1,6 @@
+# What the toolchain's tasks write: coverage, and a docs site's build output
+# and virtualenv if one is ever added.
+/coverage/
+/site/
+/.venv/
+node_modules/

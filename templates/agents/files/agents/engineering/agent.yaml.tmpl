@@ -1,0 +1,66 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The engineering agent (Engineering). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# engineering-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: engineering
+spec:
+  description: "Implements one plan slice in one repository through its toolchain contract tasks, and returns a changeset with tests and docs."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: engineering-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: mise-toolchain
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: mise-toolchain
+    - name: go-service
+      source:
+        oci: skills-bundle
+        path: go-service
+    - name: preact-ui
+      source:
+        oci: skills-bundle
+        path: preact-ui
+    - name: expand-contract-migrations
+      source:
+        oci: skills-bundle
+        path: expand-contract-migrations
+    - name: docs-site
+      source:
+        oci: skills-bundle
+        path: docs-site
+    - name: benchmarks
+      source:
+        oci: skills-bundle
+        path: benchmarks
+    - name: ask-for-help
+      source:
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: engineering
+spec:
+  template:
+    ref:
+      name: engineering
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

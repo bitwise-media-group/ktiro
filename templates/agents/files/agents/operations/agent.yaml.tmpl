@@ -1,0 +1,42 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The operations agent (Business review and operate). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# operations-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: operations
+spec:
+  description: "Deploys the merged set dark, ramps its flag against a control group once accepted, raises the flag-removal fast path, and raises bugs from production signals."
+  modelConfig:
+    name: ktiro-standard
+  systemPromptFrom:
+    name: operations-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: ask-for-help
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: operations
+spec:
+  template:
+    ref:
+      name: operations
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

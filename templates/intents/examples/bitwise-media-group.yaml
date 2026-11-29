@@ -1,0 +1,26 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# Inputs for bitwise-media-group/ktiro-intents, the first tenant's intents
+# repository:
+#
+#   ktiro template render --from-dir templates/intents \
+#     --inputs templates/intents/examples/bitwise-media-group.yaml --out <dir>
+#
+# ktiro.version must be a tagged ktiro release before the rendered CI can
+# install it (see templates/intents/README.md).
+tenant:
+  org: bitwise-media-group
+  name: bitwise-media-group
+product: ktiro
+license:
+  holder: Bitwise Media Group Ltd.
+  spdx: MIT
+  year: 2026
+ktiro:
+  version: v0.1.0
+toolchain:
+  ref: v4.2.0
+workflows:
+  ref: v8.5.0
+  sha: 8227860743622e23d8ed2bc059841bedac2e668f

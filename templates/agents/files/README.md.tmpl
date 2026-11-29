@@ -1,0 +1,78 @@
+# {{ .Tenant.Org }}/ktiro-agents
+
+[ktiro]'s agents for this tenant, as kagent resources, with their system prompts and skills. GitOps applies this
+repository to the tenant's namespace, and every intent's work runs on these agents, one kagent Session per unit of work.
+
+- Tenant: `{{ .Tenant.Name }}`
+- Namespace: `{{ .Namespace }}`
+
+## The agents
+
+| Agent                                | Serves                      | Model class |
+| ------------------------------------ | --------------------------- | ----------- |
+| [orchestrator](agents/orchestrator/) | Every phase                 | deep        |
+| [definer](agents/definer/)           | Defining                    | deep        |
+| [planner](agents/planner/)           | Planning                    | deep        |
+| [engineering](agents/engineering/)   | Engineering                 | deep        |
+| [review](agents/review/)             | Technical review            | deep        |
+| [security](agents/security/)         | Technical review            | deep        |
+| [operations](agents/operations/)     | Business review and operate | standard    |
+| [knowledge](agents/knowledge/)       | Knowledge base              | standard    |
+| [process](agents/process/)           | The factory                 | deep        |
+
+The orchestrator owns one intent end to end, and runs the definer, planner, engineering, review, security and operations
+agents as its sub-agents. Each agent's directory holds its `system.md`, its `agent.yaml` (an `AgentTemplate` and an
+`Agent`) and a README that lists its skills and what is still missing.
+
+## Layout
+
+```text
+kustomization.yaml       the tenant's namespace and labels, the prompt ConfigMaps, the skills digest
+manifests/
+  runtime.yaml           the claude Harness on Substrate, and the deep and standard ModelConfigs
+  tools.yaml             ktiro's MCP server, and the workspace EgressPolicy
+  skills-bundle.yaml     the skills bundle's digest (local to kustomize; never applied)
+agents/<name>/           system.md, agent.yaml, README.md
+skills/<name>/SKILL.md   one skill per directory, in the Agent Skills format
+```
+
+`kubectl kustomize .` renders everything that is applied to the cluster.
+
+## No credentials
+
+The agents hold no credential of any kind:
+
+- **Models.** The ModelConfigs point at ktiro's agentgateway and carry no API key. kagent's egress gateway mints a
+  short-lived, per-session token for the tenant's audience and injects it, and agentgateway adds the real provider
+  credential.
+- **ktiro's tools** (records, WIP leases, interruptions) and **the workspace** (pinned source in, changesets out) are
+  reached the same way, each with its own audience.
+- **Code** leaves an agent only as a changeset. ktiro's controller validates it and pushes it with the tenant's GitHub
+  App. Agents never push.
+
+Everything else is denied by kagent's egress gateway.
+
+## Skills
+
+Skills are Markdown, one `SKILL.md` per directory under `skills/`, with a `name` and a `description` in the frontmatter.
+kagent loads them only from a digest-pinned OCI image, so `skills/` ships as one image, the skills bundle. Its digest
+lives in `manifests/skills-bundle.yaml`, and kustomize copies it into every `AgentTemplate`. Changing a skill means
+rebuilding the bundle and bumping that one digest.
+
+## Lint
+
+```sh
+git submodule update --init
+mise trust --all
+mise run lint   # or: make lint
+```
+
+`lint` runs the shared toolchain's common checks: kubescape over the kustomization, bun fmt and markdownlint over the
+prompts and skills, license headers, and the workflows. CI runs the same task on every pull request.
+
+## Template
+
+This repository was rendered from ktiro's `agents` template, recorded in `.ktiro/template.lock`. When a new version of
+the template is released, ktiro merges the change into this repository as an intent of its own, keeping local edits.
+
+[ktiro]: https://github.com/bitwise-media-group/ktiro

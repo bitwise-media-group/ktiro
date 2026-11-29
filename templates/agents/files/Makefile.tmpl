@@ -1,0 +1,8 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# {{ .Tenant.Org }}/ktiro-agents: ktiro's agents as kagent resources, with
+# their prompts and skills. Everything lives in mise tasks from the shared
+# toolchain submodule at .mise/, selected in the root mise.toml. This Makefile
+# is only the thin forwarding shim: `make <task>` == `mise run <task>`.
+include .mise/common/include.mk

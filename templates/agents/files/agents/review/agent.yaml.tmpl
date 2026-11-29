@@ -1,0 +1,42 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The review agent (Technical review). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# review-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: review
+spec:
+  description: "Reviews the merge set as a whole, blind to the security review: the change against the outcome rubric, the ADRs and the definition of done."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: review-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: ask-for-help
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: review
+spec:
+  template:
+    ref:
+      name: review
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

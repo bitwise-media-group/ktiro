@@ -1,0 +1,62 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The definer agent (Defining). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# definer-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: definer
+spec:
+  description: "Turns a request into a defined intent.md: classification, value against the tenant metric, sizing, and the outcome rubric with stable ids."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: definer-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: intent-writing
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: intent-writing
+    - name: outcome-rubrics
+      source:
+        oci: skills-bundle
+        path: outcome-rubrics
+    - name: value-estimation
+      source:
+        oci: skills-bundle
+        path: value-estimation
+    - name: criticality
+      source:
+        oci: skills-bundle
+        path: criticality
+    - name: sizing
+      source:
+        oci: skills-bundle
+        path: sizing
+    - name: ask-for-help
+      source:
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: definer
+spec:
+  template:
+    ref:
+      name: definer
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

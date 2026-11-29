@@ -1,0 +1,37 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# What an agent may reach besides its model, which kagent infers from the
+# ModelConfig. kagent's egress gateway denies everything else, and injects an
+# actorJwt on both destinations below, so no agent holds a credential.
+---
+# ktiro's tools: records, WIP leases, interruptions and changesets. Agents
+# use the lifecycle only through these; tool discovery runs inside the actor.
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: ktiro
+spec:
+  description: ktiro's tools for one intent's Session - records, WIP leases, interruptions and changesets.
+  url: {{ .Tools.Url | toJson }}
+  protocol: STREAMABLE_HTTP
+  actorJwt:
+    audiences: [{{ .Tools.Audience | toJson }}]
+    expirationSeconds: 300
+---
+# The workspace: SHA-pinned source artifacts in, changesets out. Code leaves
+# an agent only as a changeset uploaded here; the controller validates it and
+# pushes it with the tenant's GitHub App. Agents never push.
+apiVersion: api.kagent.dev/v1alpha3
+kind: EgressPolicy
+metadata:
+  name: ktiro-workspace
+spec:
+  destinations:
+    - origin: {{ .Workspace.Origin | toJson }}
+      authentication:
+        header: Authorization
+        prefix: "Bearer "
+        actorJwt:
+          audiences: [{{ .Workspace.Audience | toJson }}]
+          expirationSeconds: 300

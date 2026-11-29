@@ -1,0 +1,58 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The planner agent (Planning). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# planner-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: planner
+spec:
+  description: "Writes plan.md for a defined intent: parallel slices per repository with their base commits, outcome coverage, an honest assessment, and proposed changes to existing ADRs."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: planner-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: repo-survey
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: repo-survey
+    - name: plan-writing
+      source:
+        oci: skills-bundle
+        path: plan-writing
+    - name: adr-lookup
+      source:
+        oci: skills-bundle
+        path: adr-lookup
+    - name: risk-assessment
+      source:
+        oci: skills-bundle
+        path: risk-assessment
+    - name: ask-for-help
+      source:
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: planner
+spec:
+  template:
+    ref:
+      name: planner
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

@@ -1,0 +1,130 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# The agents template: a tenant's ktiro-agents repository, holding the kagent
+# resources for ktiro's nine agents, their system prompts and their skills
+# (docs/adr/0003-git-is-the-source-of-truth-for-records.md). PROVISIONAL:
+# template.yaml's shape is item 8 of the M1 schema review; this follows
+# schemas/template/template.schema.json as it stands.
+#
+# House convention: every file with template syntax ends in .tmpl, and only
+# those render. The prompts and skills are verbatim Markdown, linted in this
+# repository as they are.
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Template
+metadata:
+  name: agents
+  description: A tenant's ktiro-agents repository, holding the kagent Agents, AgentTemplates and ModelConfigs, prompts and skills.
+render: ["**/*.tmpl"]
+inputs:
+  type: object
+  additionalProperties: false
+  required: [tenant, namespace, license, gateway, models, tools, workspace, runtime, skills, toolchain, workflows]
+  $defs:
+    dnsLabel: { type: string, pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", maxLength: 63 }
+    audience: { type: string, minLength: 1, maxLength: 255, not: { const: kagent-runtime } }
+    model: { type: string, minLength: 1, maxLength: 128 }
+  properties:
+    tenant:
+      type: object
+      additionalProperties: false
+      required: [org, name]
+      properties:
+        org:
+          description: The tenant's organisation on the forge, which owns ktiro-agents, toolchain and github-workflows.
+          type: string
+          pattern: "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?$"
+          maxLength: 39
+        name:
+          description: The tenant's slug, as in the Tenant resource's spec.slug. Labels every resource.
+          type: string
+          pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+          maxLength: 50
+    namespace:
+      $ref: "#/$defs/dnsLabel"
+      description: The tenant's namespace, where its agents run (the Tenant's status.namespace, ktiro-tenant-<slug> by default).
+    license:
+      type: object
+      additionalProperties: false
+      required: [holder, spdx]
+      properties:
+        holder: { type: string, minLength: 1, description: The copyright holder in every license header. }
+        spdx: { type: string, pattern: "^[A-Za-z0-9.+-]+$", description: The SPDX license identifier in every header. }
+        year: { type: integer, minimum: 1970, description: "Optional: the year in the license headers." }
+    gateway:
+      type: object
+      additionalProperties: false
+      required: [url, audience]
+      description: >-
+        The ktiro-owned agentgateway's model route. It holds every provider credential; the ModelConfigs carry none and
+        kagent injects a per-session actorJwt instead.
+      properties:
+        url:
+          description: The Anthropic Messages base URL on the gateway (Claude Code appends /v1/messages).
+          type: string
+          pattern: "^https?://[^\\s]+$"
+        audience:
+          $ref: "#/$defs/audience"
+          description: The tenant's audience, which agentgateway requires on the actorJwt (the Tenant's spec.gateway.audience).
+    models:
+      type: object
+      additionalProperties: false
+      required: [deep, standard]
+      description: The model for each agent class. deep runs the orchestrator, definer, planner, engineering, review, security and process agents; standard runs operations and knowledge.
+      properties:
+        deep: { $ref: "#/$defs/model" }
+        standard: { $ref: "#/$defs/model" }
+    tools:
+      type: object
+      additionalProperties: false
+      required: [url, audience]
+      description: ktiro's MCP server (records, WIP leases, interruptions, changesets), reached with an actorJwt.
+      properties:
+        url: { type: string, pattern: "^https?://[^\\s]+$" }
+        audience: { $ref: "#/$defs/audience" }
+    workspace:
+      type: object
+      additionalProperties: false
+      required: [origin, audience]
+      description: The ktiro workspace origin that serves SHA-pinned source artifacts and takes changesets, reached with an actorJwt.
+      properties:
+        origin:
+          description: An exact http(s) origin (scheme, host and optional port), as kagent's EgressPolicy requires.
+          type: string
+          pattern: "^https?://([a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\\.)*[a-z]([-a-z0-9]{0,61}[a-z0-9])?(:[0-9]{1,5})?$"
+        audience: { $ref: "#/$defs/audience" }
+    runtime:
+      type: object
+      additionalProperties: false
+      required: [workerPool, snapshots]
+      description: Where Substrate runs the agents' actors.
+      properties:
+        workerPool: { $ref: "#/$defs/dnsLabel", description: The Substrate WorkerPool in the tenant's namespace. }
+        snapshots: { type: string, pattern: "^[^\\s]+$", description: "The snapshot store location, e.g. s3://<bucket>/<prefix>/." }
+    skills:
+      type: object
+      additionalProperties: false
+      required: [oci]
+      properties:
+        oci:
+          description: >-
+            The digest-pinned OCI image holding skills/ (one directory per skill). It seeds manifests/skills-bundle.yaml,
+            which the skills build bumps afterwards.
+          type: string
+          pattern: "^[^\\s@]+@sha256:[0-9a-f]{64}$"
+    toolchain:
+      type: object
+      additionalProperties: false
+      required: [ref]
+      properties:
+        ref:
+          description: The tag of <org>/toolchain mounted at .mise/, recorded as the submodule's branch for Renovate.
+          type: string
+          pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    workflows:
+      type: object
+      additionalProperties: false
+      required: [ref, sha]
+      properties:
+        ref: { type: string, pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$", description: The tag of <org>/github-workflows. }
+        sha: { type: string, pattern: "^[0-9a-f]{40}$", description: The full commit SHA of that tag, which CI pins. }

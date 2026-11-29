@@ -1,0 +1,35 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+
+# The toolchain's house markdownlint config (this file replaces
+# .mise/.markdownlint-cli2.yaml wholesale), plus one delta: the records under
+# intents/ are skipped. ktiro and its agents write them, and `ktiro lint` is
+# their contract.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/refs/heads/main/schema/markdownlint-cli2-config-schema.json
+config:
+  default: true
+  # keep prose readable in terminals and diffs; tables are exempt.
+  line-length:
+    line_length: 120
+    tables: false
+  no-duplicate-heading:
+    siblings_only: true
+  code-block-style:
+    style: fenced
+
+globs:
+  - "**/*.md"
+
+ignores:
+  # node cruft
+  - "node_modules/**"
+  # the toolchain library submodule (its prose is linted in its own repo)
+  - ".mise/**"
+  # uv-managed virtualenvs
+  - ".venv/**"
+  # agent cruft
+  - ".claude/**"
+  # machine-written by release-please, not house prose
+  - "CHANGELOG.md"
+  # the records, checked by `ktiro lint`
+  - "intents/**"

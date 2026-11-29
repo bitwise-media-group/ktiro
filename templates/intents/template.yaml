@@ -1,0 +1,94 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# The intents template: a tenant's ktiro-intents repository, where ktiro keeps
+# its records in git (docs/adr/0003-git-is-the-source-of-truth-for-records.md).
+# PROVISIONAL: template.yaml's shape is item 8 of the M1 schema review; this
+# follows schemas/template/template.schema.json as it stands.
+#
+# House convention: every file with template syntax ends in .tmpl, and only
+# those render. Everything else under files/ is copied byte for byte and is
+# linted in this repository as it is.
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Template
+metadata:
+  name: intents
+  description: A tenant's ktiro-intents repository, holding the records ktiro keeps in git and linted by ktiro lint in CI.
+render: ["**/*.tmpl"]
+inputs:
+  type: object
+  additionalProperties: false
+  required: [tenant, product, license, ktiro, toolchain, workflows]
+  properties:
+    tenant:
+      type: object
+      additionalProperties: false
+      required: [org, name]
+      properties:
+        org:
+          description: >-
+            The tenant's organisation on the forge, which owns ktiro-intents and the tenant's toolchain and
+            github-workflows repositories.
+          type: string
+          pattern: "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?$"
+          maxLength: 39
+        name:
+          description: The tenant's slug, as in the Tenant resource's spec.slug.
+          type: string
+          pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+          maxLength: 50
+    product:
+      description: The tenant's first product, by slug (one of the Tenant's spec.products).
+      type: string
+      pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      maxLength: 63
+    license:
+      type: object
+      additionalProperties: false
+      required: [holder, spdx]
+      properties:
+        holder:
+          description: The copyright holder named in every license header, and the toolchain's license_holder.
+          type: string
+          minLength: 1
+        spdx:
+          description: The SPDX license identifier in every license header.
+          type: string
+          pattern: "^[A-Za-z0-9.+-]+$"
+        year:
+          description: The year in the license headers. Optional; without it the headers carry no year.
+          type: integer
+          minimum: 1970
+    ktiro:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version:
+          description: >-
+            The ktiro CLI release that mise installs and CI runs `ktiro lint` with, as a v-prefixed tag of
+            github.com/bitwise-media-group/ktiro.
+          type: string
+          pattern: "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    toolchain:
+      type: object
+      additionalProperties: false
+      required: [ref]
+      properties:
+        ref:
+          description: The tag of <org>/toolchain mounted at .mise/, recorded as the submodule's branch for Renovate.
+          type: string
+          pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    workflows:
+      type: object
+      additionalProperties: false
+      required: [ref, sha]
+      properties:
+        ref:
+          description: The tag of <org>/github-workflows the CI caller names in its pin comment.
+          type: string
+          pattern: "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+        sha:
+          description: The full commit SHA of that tag, which the CI caller pins.
+          type: string
+          pattern: "^[0-9a-f]{40}$"

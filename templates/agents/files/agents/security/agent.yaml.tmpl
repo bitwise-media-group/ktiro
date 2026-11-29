@@ -1,0 +1,42 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The security agent (Technical review). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# security-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: security
+spec:
+  description: "Reviews the same merge set in parallel and blind for threat model deltas, authorisation paths, secrets and supply chain; raises security intents from scanner findings."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: security-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: ask-for-help
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: security
+spec:
+  template:
+    ref:
+      name: security
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

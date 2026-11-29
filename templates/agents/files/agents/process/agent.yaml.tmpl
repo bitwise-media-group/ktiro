@@ -1,0 +1,42 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The process agent (The factory). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# process-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: process
+spec:
+  description: "Mines interruptions and review friction for what repeats, and proposes changes to the agents, the toolchain and the workflows as intents of their own."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: process-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: ask-for-help
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: process
+spec:
+  template:
+    ref:
+      name: process
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

@@ -1,0 +1,85 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The orchestrator agent (Every phase). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# orchestrator-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: orchestrator
+spec:
+  description: "Owns one intent end to end in one Session: dispatches the phase agents as sub-agents, holds the outcome rubric, and raises an interruption at a decision branch or a doubt."
+  modelConfig:
+    name: ktiro-deep
+  systemPromptFrom:
+    name: orchestrator-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+    # The phase agents, compiled into the orchestrator's runtime as sub-agents.
+    - subAgent:
+        name: definer
+        description: "Turns a request into a defined intent.md: classification, value against the tenant metric, sizing, and the outcome rubric with stable ids."
+        templateRef:
+          name: definer
+    - subAgent:
+        name: planner
+        description: "Writes plan.md for a defined intent: parallel slices per repository with their base commits, outcome coverage, an honest assessment, and proposed changes to existing ADRs."
+        templateRef:
+          name: planner
+    - subAgent:
+        name: engineering
+        description: "Implements one plan slice in one repository through its toolchain contract tasks, and returns a changeset with tests and docs."
+        templateRef:
+          name: engineering
+    - subAgent:
+        name: review
+        description: "Reviews the merge set as a whole, blind to the security review: the change against the outcome rubric, the ADRs and the definition of done."
+        templateRef:
+          name: review
+    - subAgent:
+        name: security
+        description: "Reviews the same merge set in parallel and blind for threat model deltas, authorisation paths, secrets and supply chain; raises security intents from scanner findings."
+        templateRef:
+          name: security
+    - subAgent:
+        name: operations
+        description: "Deploys the merged set dark, ramps its flag against a control group once accepted, raises the flag-removal fast path, and raises bugs from production signals."
+        templateRef:
+          name: operations
+  skills:
+    - name: intent-lifecycle
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: intent-lifecycle
+    - name: ask-for-help
+      source:
+        oci: skills-bundle
+        path: ask-for-help
+    - name: merge-set
+      source:
+        oci: skills-bundle
+        path: merge-set
+    - name: cost-budget
+      source:
+        oci: skills-bundle
+        path: cost-budget
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: orchestrator
+spec:
+  template:
+    ref:
+      name: orchestrator
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

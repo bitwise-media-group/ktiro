@@ -1,0 +1,25 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# Repo-local tasks, included after the toolchain's common tasks so the
+# same-named `lint` here replaces common's rollup whole-task. Tasks run from
+# the repository root, mise's default.
+
+# The record contract: every intent.md, plan.md, hil/ and runs/ record against
+# its published JSON Schema and the rules beyond it (ids, outcome coverage,
+# the plain-text rule, ...).
+[lint-records]
+description = "validate every record against its schema and the record rules (ktiro lint)"
+run = "ktiro lint"
+
+# common's lint rollup plus the record contract.
+[lint]
+description = "the record contract (ktiro lint) plus prose, license, container, shell and workflow checks"
+run = [
+  { task = "license-check" },
+  { task = "lint-containers" },
+  { task = "lint-shell" },
+  { task = "lint-workflows" },
+  { task = "lint-prose" },
+  { task = "lint-records" },
+]

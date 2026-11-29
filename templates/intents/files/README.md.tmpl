@@ -1,0 +1,99 @@
+# {{ .Tenant.Org }}/ktiro-intents
+
+The records [ktiro] keeps in git for this tenant: every intent, its plan, the interruptions and gate decisions people
+answer, and the report of each phase run.
+
+- Tenant: `{{ .Tenant.Name }}`
+- First product: `{{ .Product }}`
+
+## How this repository works
+
+**The records here are the source of truth.** ktiro keeps a projection of this repository in PostgreSQL so that it can
+schedule and show the work. Where the two disagree, git wins. A person or an agent made every decision recorded here, so
+each one has a history, a diff and a review.
+
+ktiro writes here through an outbox and the tenant's GitHub App, never while it handles a request. People write here
+too: an interruption or a gate can be answered by committing to `hil/` directly, or with `ktiro answer` and
+`ktiro gate`. Agents never push. What they produce reaches this repository through ktiro.
+
+## Layout
+
+```text
+intents/
+  0128-invoice-zip-export/
+    intent.md      the request and its definition
+    plan.md        the plan: slices, targets, assessment
+    hil/           001-interruption.md, 002-gate.md, ...: interruptions, answers and gate decisions
+    runs/          defining.md, engineering.md, ...: one report per phase run
+    evidence/      manifest.yaml, and blobs by digest
+policy.md          the tenant's policy (a placeholder until its schema is agreed)
+.ktiro/            template.lock: the ktiro template this repository was rendered from
+```
+
+Each intent has its own directory, `<id>-<slug>`. The id has at least four digits, is unique in this repository and is
+never reused. The record formats are documented in ktiro's [`docs/records/`][records], and each record's frontmatter has
+a JSON Schema in [`schemas/records/`][schemas].
+
+## Starting an intent
+
+```sh
+ktiro new intent
+```
+
+This scaffolds `intents/<id>-<slug>/intent.md` with the next free id (see `ktiro new intent --help`). Write the
+`## Request`: why it matters, and what someone can do once it lands. Name people only by their subject id (`sub_...`),
+never by name or email.
+
+The definer agent then fills in the definition: the classification and its reason, the value estimate, the sizing and
+the outcome rubric. People set `importance`; agents never do. A question for a person is an interruption in `hil/`, not
+part of the request.
+
+## Lint
+
+```sh
+mise run lint   # or: make lint
+```
+
+`lint` runs `ktiro lint`, which checks every record against its schema and the rules beyond it, such as unique ids,
+outcome coverage and the plain-text rule. It also runs the toolchain's prose, license and workflow checks. CI runs the
+same task on every pull request and every push to `main`.
+
+The prose linters skip `intents/`, because ktiro and its agents write the records and `ktiro lint` is their contract.
+
+## What never goes here
+
+- **Personal data.** No names, emails, profiles or availability. Records refer to people by an opaque subject id, which
+  ktiro resolves from PostgreSQL.
+- **Runtime state.** In-phase status, WIP leases, queue positions, sessions, token usage and cost, assignments,
+  notifications, pull requests and their checks all live in PostgreSQL. Phase and gate state are derived from `hil/` and
+  `runs/`, never written.
+
+The rule is ktiro's data placement rule ([ADR 0004][adr-0004]). Anything a person or an agent decided goes to git, and
+anything that is runtime, changes often, or is personal data goes to PostgreSQL.
+
+**There is no projection to issues.** Intents are not mirrored onto issues or project boards. The forge stores the
+records; it is not where the work is planned. ktiro is the view.
+
+## Toolchain
+
+The shared toolchain is mounted at `.mise/` as a submodule, pinned to a release tag. After cloning:
+
+```sh
+git submodule update --init
+mise trust --all
+mise install
+```
+
+mise installs the ktiro CLI from its pin in `mise.toml`, built from source by the pinned Go, so `ktiro` is on the path
+of every task. CI installs it the same way.
+
+## Template
+
+This repository was rendered from ktiro's `intents` template, recorded in `.ktiro/template.lock`. When a new version of
+the template is released, ktiro merges the change into this repository as an intent of its own, keeping local edits.
+
+[ktiro]: https://github.com/bitwise-media-group/ktiro
+[records]: https://github.com/bitwise-media-group/ktiro/tree/main/docs/records
+[schemas]: https://github.com/bitwise-media-group/ktiro/tree/main/schemas/records
+[adr-0004]:
+  https://github.com/bitwise-media-group/ktiro/blob/main/docs/adr/0004-postgresql-runtime-state-minimal-crds.md

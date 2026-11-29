@@ -1,0 +1,43 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# Inputs for bitwise-media-group/ktiro-agents, the first tenant's agents
+# repository:
+#
+#   ktiro template render --from-dir templates/agents \
+#     --inputs templates/agents/examples/bitwise-media-group.yaml --out <dir>
+#
+# The gateway, tools and workspace endpoints are the shapes M4 builds when it
+# ports patchy's kagent PoC; their service names and audiences are settled
+# there. skills.oci is an all-zero placeholder until the skills bundle's first
+# build replaces it in manifests/skills-bundle.yaml.
+tenant:
+  org: bitwise-media-group
+  name: bitwise-media-group
+namespace: ktiro-tenant-bitwise-media-group
+license:
+  holder: Bitwise Media Group Ltd.
+  spdx: MIT
+  year: 2026
+gateway:
+  url: http://ktiro-llm.ktiro-gateway.svc.cluster.local/anthropic
+  audience: ktiro-llm.bitwise-media-group
+models:
+  deep: claude-opus-5-5
+  standard: claude-sonnet-5-5
+tools:
+  url: http://ktiro-tools.ktiro-gateway.svc.cluster.local/mcp
+  audience: ktiro-tools.bitwise-media-group
+workspace:
+  origin: http://ktiro-workspace.ktiro-gateway.svc.cluster.local
+  audience: ktiro-workspace.bitwise-media-group
+runtime:
+  workerPool: ktiro-default
+  snapshots: s3://ate-snapshots/ktiro-tenant-bitwise-media-group/
+skills:
+  oci: ghcr.io/bitwise-media-group/ktiro-agents-skills@sha256:0000000000000000000000000000000000000000000000000000000000000000
+toolchain:
+  ref: v4.2.0
+workflows:
+  ref: v8.5.0
+  sha: 8227860743622e23d8ed2bc059841bedac2e668f

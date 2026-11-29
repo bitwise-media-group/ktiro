@@ -1,0 +1,46 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+#
+# The knowledge agent (Knowledge base). Its system prompt is system.md beside this
+# file, which the root kustomization turns into the ConfigMap
+# knowledge-prompt; its skills come from the skills bundle.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: knowledge
+spec:
+  description: "Keeps the product knowledge base true: product-wide ADRs, the glossary, the architecture map, and a digest of every intent that ships."
+  modelConfig:
+    name: ktiro-standard
+  systemPromptFrom:
+    name: knowledge-prompt
+    key: system.md
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: ktiro
+  skills:
+    - name: docs-site
+      source:
+        # Replaced with the bundle's digest from manifests/skills-bundle.yaml.
+        oci: skills-bundle
+        path: docs-site
+    - name: ask-for-help
+      source:
+        oci: skills-bundle
+        path: ask-for-help
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: knowledge
+spec:
+  template:
+    ref:
+      name: knowledge
+  harnessRef:
+    name: ktiro-claude
+  egressPolicyRefs:
+    - name: ktiro-workspace

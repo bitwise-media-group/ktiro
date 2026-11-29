@@ -1,0 +1,28 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+
+# Continuous integration: a thin caller for the org's reusable ci workflow. It
+# discovers the canonical tasks this repository defines and runs each as one
+# job: here `lint` (the record contract through `ktiro lint`, plus prose,
+# license and workflow checks) and `docs-build`, which skips without a
+# zensical.toml. There is no build or test, so no coverage to upload. The
+# workflow installs the ktiro CLI from the mise pin, like every other tool.
+#
+# The reusable workflow is pinned to a full commit SHA (tag in the comment) so
+# a moved tag can never change what runs; Renovate keeps the pin fresh.
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# the reusable workflow's jobs only need contents:read; grant only that ceiling
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: {{ .Tenant.Org }}/github-workflows/.github/workflows/ci.yaml@{{ .Workflows.Sha }} # {{ .Workflows.Ref }}
+    with:
+      coverage: false
