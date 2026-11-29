@@ -4,12 +4,27 @@
 # Release pipeline — thin caller for the org's reusable release workflow.
 # release-please watches main and keeps a release PR current from the
 # Conventional Commit history; when that PR merges the workflow cuts the GitHub
-# release + vX.Y.Z tag. There is no .goreleaser.yaml here: the publish job
-# after it runs the patchy-publish action, which publishes every push that cuts
-# no release as an immutable edge build of the ktiro image (images/ktiro)
-# and manifests artifact (manifests/ktiro), and promotes the newest edge build
-# to vX.Y.Z when a release is cut. The demo cluster follows the edge builds
-# (modules/google image.channel = "edge"), so every push to main reaches it.
+# release + vX.Y.Z tag. The root package is draft: true in
+# release-please-config.json, so a root release is cut as a draft, the
+# reusable workflow pushes its vX.Y.Z tag, and its goreleaser job (it runs
+# because .goreleaser.yaml exists) fills the draft with the ktiro CLI's
+# archives for linux, darwin and windows, checksums.txt, SBOMs, keyless cosign
+# bundles (linux/windows) and, when the MACOS_* secrets below reach this
+# repository, Developer ID-signed and notarized darwin binaries; it then
+# attests everything in checksums.txt and publishes the release last.
+# Consumers install the CLI from those archives through mise's github:
+# backend. The template packages stay non-draft: release-please tags them
+# itself, and goreleaser ignores their tags (hack/goreleaser.sh).
+#
+# The publish job after it runs the patchy-publish action, which publishes
+# every push that cuts no release as an immutable edge build of the ktiro
+# image (images/ktiro) and manifests artifact (manifests/ktiro), and promotes
+# the newest edge build to vX.Y.Z when a release is cut. The demo cluster
+# follows the edge builds (modules/google image.channel = "edge"), so every
+# push to main reaches it. `needs: release` waits for the whole reusable
+# workflow, goreleaser job included, so on a root release the image promotion
+# and the template publishing start once the CLI release is published, and a
+# failed goreleaser job holds them back until it is re-run.
 #
 # Each template under templates/ is its own release-please package
 # (component template-<name>, tagged template-<name>--vX.Y.Z; the root package
@@ -40,10 +55,11 @@ permissions: {}
 jobs:
     release:
         uses: bitwise-media-group/github-workflows/.github/workflows/release.yaml@8227860743622e23d8ed2bc059841bedac2e668f # v8.5.0
-        # ceiling for the reusable workflow's release-please job. GitHub resolves
-        # a reusable workflow's permissions as the union of every job and ignores
-        # `if:`, so the caller grants the goreleaser job's ceiling even though it
-        # is skipped here (no .goreleaser.yaml).
+        # ceiling for the reusable workflow's release-please + goreleaser jobs.
+        # GitHub resolves a reusable workflow's permissions as the union of every
+        # job and ignores `if:`, so the caller grants the goreleaser job's
+        # id-token / attestations / artifact-metadata even on a push that cuts
+        # no root release and skips it.
         permissions:
             # create the release/tag and upload assets
             contents: write
@@ -51,14 +67,15 @@ jobs:
             issues: write
             # release-please opens the release pull request
             pull-requests: write
-            # cosign keyless signing (goreleaser; skipped in this repo), and the
-            # OIDC token the docs job's deploy-pages exchanges for the deploy
+            # cosign keyless signing (goreleaser), and the OIDC token the docs
+            # job's deploy-pages exchanges for the deploy
             id-token: write
-            # push container images to ghcr (goreleaser; skipped in this repo)
+            # the goreleaser job's ceiling; .goreleaser.yaml builds no
+            # container images, so nothing is pushed to ghcr with it
             packages: write
-            # github build-provenance attestation (skipped in this repo)
+            # github build-provenance attestation over dist/checksums.txt
             attestations: write
-            # artifact storage record for the attestation (skipped in this repo)
+            # artifact storage record for the attestation
             artifact-metadata: write
             # publish the documentation site's GitHub Pages deployment (docs job)
             pages: write
@@ -69,6 +86,18 @@ jobs:
         secrets:
             # private key for the App that authors the release PR (same App as /merge)
             app-private-key: ${{ secrets.FF_MERGE_PRIVATE_KEY }}
+            # Apple signing + notarization of the darwin binaries (notarize.macos in
+            # .goreleaser.yaml). Org secrets scoped to the notarizing repos: the
+            # shared open-source Developer ID Application certificate (+ its export
+            # password) and the App Store Connect team API key. Setup is documented
+            # in github-workflows README → "macOS notarization: org setup". Until
+            # the secrets are scoped to this repository they arrive empty and the
+            # darwin binaries ship without the Apple signature (.goreleaser.yaml).
+            macos-sign-p12: ${{ secrets.MACOS_SIGN_P12 }}
+            macos-sign-password: ${{ secrets.MACOS_SIGN_PASSWORD }}
+            macos-notary-issuer-id: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+            macos-notary-key-id: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+            macos-notary-key: ${{ secrets.MACOS_NOTARY_KEY }}
 
     # The ktiro image and manifests artifact (patchy.yaml), in this repository's
     # own job: a composite action keeps the job's identity, so both are signed as

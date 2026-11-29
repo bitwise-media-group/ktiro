@@ -85,7 +85,7 @@ inputs:
         version:
           description: >-
             The ktiro CLI release that mise installs and CI runs `ktiro lint` with, as a v-prefixed tag of
-            github.com/bitwise-media-group/ktiro.
+            github.com/bitwise-media-group/ktiro whose GitHub release carries the prebuilt binaries (v0.1.1 or later).
           type: string
           pattern: "^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
     toolchain:

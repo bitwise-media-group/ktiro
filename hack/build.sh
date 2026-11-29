@@ -12,7 +12,8 @@
 set -eu
 
 module="${MODULE:-$(go list -m)}"
-version="${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}"
+# the root package's vX.Y.Z tags only, never a template's template-<name>--vX.Y.Z
+version="${VERSION:-$(git describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null || echo dev)}"
 commit="${COMMIT:-$(git rev-parse --short HEAD 2>/dev/null || echo none)}"
 date="${DATE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 ldflags="${LDFLAGS:--s -w \

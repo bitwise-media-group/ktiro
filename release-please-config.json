@@ -7,6 +7,7 @@
   "packages": {
     ".": {
       "initial-version": "0.1.0",
+      "draft": true,
       "exclude-paths": ["templates"]
     },
     "templates/agents": {

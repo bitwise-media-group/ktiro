@@ -52,7 +52,9 @@ hack/               build, codegen and envtest scripts, and one-off tools such a
   together; `TestDocsExamplesParse` checks every doc example against its schema.
 - Template files containing template syntax end in `.tmpl`; everything else in a template is copied verbatim and must
   pass this repository's linters as it is.
-- Conventional Commits; release-please releases the root package and each template package separately.
+- Conventional Commits; release-please releases the root package and each template package separately. A root release is
+  a draft that GoReleaser fills with the CLI's signed archives (`.goreleaser.yaml`, run through `hack/goreleaser.sh` so
+  it versions from `vX.Y.Z` and never from a `template-<name>--vX.Y.Z` tag); `mise run snapshot` builds them locally.
 
 ## Tasks
 

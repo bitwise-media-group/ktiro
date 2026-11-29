@@ -1,0 +1,230 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+
+# GoReleaser config, after patchy's (the house reference), cut down to what
+# ktiro ships today: the one workstation binary, ktiro. Releases are cut by
+# release-please: when its release PR merges and the root package (".")
+# releases, the reusable release workflow (.github/workflows/release.yaml)
+# pushes the vX.Y.Z tag, leaves a draft GitHub release, and runs
+# `mise run release --draft` (tasks.toml's release task: `goreleaser release
+# --clean` through hack/goreleaser.sh), which adopts that draft
+# (use_existing_draft + mode: replace below). Build locally without
+# publishing via `mise run snapshot`.
+#
+# Produces cross-platform archives + checksums + SBOMs, keyless cosign
+# signatures (linux/windows) and Developer ID-signed, notarized darwin
+# binaries (when the org's MACOS_* secrets are set; see notarize below). The
+# release workflow then attests SLSA build provenance over everything in
+# checksums.txt. The ktiro image and manifests artifact are
+# not GoReleaser's: the publish job in release.yaml promotes them through
+# patchy.yaml, and the templates publish as OCI artifacts in the
+# publish-templates job.
+#
+# Consumers install the CLI from these archives through mise's github:
+# backend ("github:bitwise-media-group/ktiro" = "vX.Y.Z", as the intents
+# template renders it), which picks the archive for the host from the
+# predictable asset names below and locks its checksum in mise.lock. Keep the
+# archive names stable: renaming them breaks every pinned consumer.
+version: 2
+
+# ^ref: https://goreleaser.com/errors/multiple-tokens/
+force_token: github
+
+project_name: ktiro
+
+# ktiro is a monorepo of release-please packages: a release commit carries the
+# root package's vX.Y.Z tag and, when templates released with it, their
+# template-<name>--vX.Y.Z tags too, all on the same commit. GoReleaser must
+# version the binary from the root tag alone. The release and snapshot tasks
+# (tasks.toml) run it through hack/goreleaser.sh, which pins
+# GORELEASER_CURRENT_TAG / GORELEASER_PREVIOUS_TAG to the nearest v[0-9]* tags:
+# OSS git.ignore_tags matches whole tag names exactly, so it cannot skip a
+# prefix, and ignore_tag_prefixes is Pro-only. The sort below is the fallback
+# for a bare `goreleaser` run on a release commit: it is the default, kept
+# explicit because it is load-bearing. Version-sorting refnames in descending
+# order puts "v..." ahead of "template-..." ('v' > 't'), so the root tag wins
+# among the tags at HEAD; -version:creatordate would not guarantee that.
+git:
+    tag_sort: -version:refname
+
+before:
+    hooks:
+        - go mod download
+
+env:
+    - CGO_ENABLED=0
+
+# The CLI does not import ui/ (only the future ktiro-server will), so it builds
+# without the withui tag and needs no UI bundle; hack/build.sh's default tag
+# only matters for that.
+#
+# The darwin build is a separate build id only so binary_signs (cosign) can
+# exclude it by id: goreleaser runs binary_signs BEFORE notarize, and
+# notarization rewrites the Mach-O in place, so a cosign bundle over the
+# pre-notarized bytes would never verify against the shipped binary. The OSS
+# binary_signs has no per-artifact `if`, so the build id is the only handle.
+# Archive names are unchanged (the template keys on ProjectName/Os/Arch, not
+# the id).
+builds:
+    - id: ktiro
+      main: ./cmd/ktiro
+      binary: ktiro
+      flags:
+          - -trimpath
+      # the same ldflags contract as hack/build.sh, shared with the darwin
+      # build below (same binary, split only by goos)
+      ldflags: &ktiro_ldflags
+          - -s -w
+          - -X github.com/bitwise-media-group/ktiro/internal/version.Version={{ .Version }}
+          - -X github.com/bitwise-media-group/ktiro/internal/version.Commit={{ .ShortCommit }}
+          - -X github.com/bitwise-media-group/ktiro/internal/version.BuildDate={{ .Date }}
+      goos:
+          - linux
+          - windows
+      goarch:
+          - amd64
+          - arm64
+    - id: ktiro-darwin
+      main: ./cmd/ktiro
+      binary: ktiro
+      flags:
+          - -trimpath
+      ldflags: *ktiro_ldflags
+      goos:
+          - darwin
+      goarch:
+          - amd64
+          - arm64
+
+# One archive per platform, ktiro_<version>_<os>_<arch>, with the binary at
+# its root: the shape mise's github: backend auto-detects, so a consumer pin
+# needs no `matching` or `bin_path` option. zip on windows, where tar.gz is
+# not a native format.
+archives:
+    - id: ktiro
+      ids: [ktiro, ktiro-darwin]
+      formats: [tar.gz]
+      format_overrides:
+          - goos: windows
+            formats: [zip]
+      name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+      files:
+          - LICENSE
+
+checksum:
+    name_template: checksums.txt
+
+# ^ref: https://goreleaser.com/customization/sign/sign/
+# Keyless cosign signatures over the linux/windows binaries; the reusable
+# release workflow supplies the GitHub Actions OIDC token. The darwin binaries
+# are excluded by build id and carry the Apple signature + notarization below
+# instead (cosign runs before notarize and would sign the wrong bytes); the
+# SLSA attestation over checksums.txt still covers their archives.
+# `mise run snapshot` skips this (--skip=sign).
+binary_signs:
+    - cmd: cosign
+      # every build id except ktiro-darwin
+      ids:
+          - ktiro
+      signature: "{{ .Binary }}_{{ .Os }}_{{ .Arch }}.sigstore.json"
+      args:
+          - sign-blob
+          - --bundle=${signature}
+          - ${artifact}
+          - --yes
+      output: true
+
+# ^ref: https://goreleaser.com/customization/sign/notarize/
+# Developer ID signing + Apple notarization of the darwin binaries, done
+# cross-platform by goreleaser's embedded quill (no macOS runner). Certificate
+# and API key arrive as env from the reusable release workflow, from the org
+# secrets shared by every open-source repo that notarizes (release.yaml passes
+# them as the macos-* secrets).
+# enabled: only when MACOS_SIGN_P12 is set (goreleaser's isEnvSet treats the
+# empty value the reusable workflow passes for an absent secret as unset), in
+# a release and a snapshot alike, so `mise run snapshot` stays offline and a
+# local end-to-end test is one env export away. This is looser than patchy's
+# '{{ or (not .IsSnapshot) (isEnvSet "MACOS_SIGN_P12") }}', which fails any
+# real release without the secrets: here a release without them ships its
+# darwin binaries unsigned by Apple (still covered by the build-provenance
+# attestation over checksums.txt, and runnable when mise downloads them, since
+# a download outside a browser carries no quarantine flag). Once the org's
+# MACOS_* secrets are scoped to this repository, switch to patchy's gate so a
+# published release is never un-notarized.
+notarize:
+    macos:
+        - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+          ids: [ktiro-darwin]
+          sign:
+              certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+              password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+          notarize:
+              issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+              key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+              key: "{{ .Env.MACOS_NOTARY_KEY }}"
+              wait: true
+              timeout: 15m
+
+# One SBOM per binary, not per archive: syft reads the module list Go embeds
+# at link time, so the SBOM lists exactly what the shipped binary links.
+sboms:
+    - artifacts: binary
+      # syft is pinned by the toolchain submodule's mise config and on PATH for
+      # whoever runs goreleaser (mise run snapshot locally, the release
+      # workflow in CI).
+      cmd: syft
+      # syft is a lazy mise pin, so `syft` on PATH is a mise shim that re-reads
+      # the repo's mise config (walking up from dist/, the cataloger's cwd).
+      # GoReleaser runs catalogers with a scrubbed env (HOME/USER/TMP*/PATH
+      # only), which drops the trust the CI mise setup grants via env. The
+      # shim then refuses mise.toml as untrusted, so pass that trust through.
+      # Both are unset locally, where `mise trust` state under HOME applies.
+      env:
+          - MISE_TRUSTED_CONFIG_PATHS={{ envOrDefault "MISE_TRUSTED_CONFIG_PATHS" "" }}
+          - MISE_YES={{ envOrDefault "MISE_YES" "" }}
+      args:
+          - $artifact
+          - --output
+          - spdx-json=$document
+
+snapshot:
+    version_template: "{{ incpatch .Version }}-snapshot-{{ .ShortCommit }}"
+
+changelog:
+    sort: asc
+    use: github
+    format: "{{ .SHA }}: {{ .Message }}{{ if and (not .IsNightly) .Logins }} ({{ .Logins | englishJoin }}){{ end }}"
+    filters:
+        exclude:
+            - "^test"
+            - "^chore"
+            - "^build"
+    groups:
+        - title: "New Features"
+          regexp: '^.*?feat(\(.+\))??!?:.+$'
+          order: 100
+        - title: "Security Updates"
+          regexp: '^.*?sec(\(.+\))??!?:.+$'
+          order: 150
+        - title: "Bug Fixes"
+          regexp: '^.*?(fix|refactor)(\(.+\))??!?:.+$'
+          order: 200
+        - title: "Documentation Updates"
+          regexp: ^.*?docs?(\(.+\))??!?:.+$
+          order: 400
+        - title: Other Work
+          order: 9999
+
+release:
+    github:
+        owner: bitwise-media-group
+        name: ktiro
+    # The release-please job in release.yaml leaves a draft release named after
+    # the tag it pushes (the root package is draft: true in
+    # release-please-config.json). Adopt that draft instead of creating a
+    # second release, swap its release-please notes for the grouped changelog
+    # above, and leave it a draft: the reusable release workflow runs
+    # GoReleaser with --draft and publishes it last, once the assets and
+    # attestations land.
+    use_existing_draft: true
+    mode: replace

@@ -7,7 +7,8 @@
 #   ktiro template render --from-dir templates/intents \
 #     --inputs templates/intents/examples/bitwise-media-group.yaml --out <dir>
 #
-# ktiro.version must be a tagged ktiro release before the rendered CI can
+# ktiro.version must be a ktiro release that carries the prebuilt binaries
+# (v0.1.1, the first, or later; v0.1.0 has none) before the rendered CI can
 # install it (see templates/intents/README.md).
 tenant:
   org: bitwise-media-group
@@ -27,7 +28,7 @@ license:
   spdx: MIT
   year: 2026
 ktiro:
-  version: v0.1.0
+  version: v0.1.1
 toolchain:
   ref: v4.2.0
 workflows:

@@ -9,13 +9,16 @@
 # it takes the common task set and no archetype; tasks.toml adds the record
 # contract (ktiro lint) to the lint rollup. The Makefile is a thin forwarder.
 #
-# Rendered from ktiro's intents template (.ktiro/template.lock).
+# Rendered from ktiro's intents template (.ktiro/template.lock). mise.lock is
+# not rendered: this repository owns it. The bootstrap creates it with
+# `mise lock github:bitwise-media-group/ktiro`, and Renovate keeps it current
+# with the pin below.
 
 [settings]
 # ktiro is a first-party CLI: exempt it from the toolchain's release-age
 # cooldown so a ktiro release reaches lint at once. Lists merge with the
 # toolchain's own excludes.
-minimum_release_age_excludes = ["go:github.com/bitwise-media-group/ktiro/cmd/ktiro"]
+minimum_release_age_excludes = ["github:bitwise-media-group/ktiro"]
 
 [vars]
 # The copyright holder `mise run license` stamps into new files.
@@ -26,9 +29,10 @@ license_holder = "{{ .License.Holder }}"
 # common's rollup (later includes win whole-task).
 includes = [".mise/common/tasks.toml", "tasks.toml"]
 
-# The ktiro CLI, which `ktiro lint` runs from, built by the pinned Go (the go
-# backend needs it). mise.lock locks both; bump the Go pin and its lock entry
-# together.
+# The ktiro CLI, which `ktiro lint` runs from: the prebuilt, signed binary
+# from the ktiro GitHub release for the host's platform, through mise's github:
+# backend (the form the toolchain pins its own first-party CLIs in).
+# mise.lock records each platform's archive URL and checksum, so CI's locked
+# install runs exactly that build.
 [tools]
-go = "1.27.4"
-"go:github.com/bitwise-media-group/ktiro/cmd/ktiro" = "{{ .Ktiro.Version }}"
+"github:bitwise-media-group/ktiro" = "{{ .Ktiro.Version }}"

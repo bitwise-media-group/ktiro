@@ -21,7 +21,7 @@ the `toolchain` and `workflows-github-actions` templates: onboarding renders tho
 | `license.holder`                | `Bitwise Media Group Ltd.`                          | Every license header, and the toolchain's `license_holder`   |
 | `license.spdx`                  | `MIT`                                               | Every license header                                         |
 | `license.year`                  | `2026`                                              | Optional: the year in the license headers                    |
-| `ktiro.version`                 | `v0.1.0`                                            | The ktiro CLI that mise installs and CI runs `ktiro lint` on |
+| `ktiro.version`                 | `v0.1.1`                                            | The ktiro CLI that mise installs and CI runs `ktiro lint` on |
 | `toolchain.ref`                 | `v4.2.0`                                            | The `.mise/` submodule's tag, recorded in `.gitmodules`      |
 | `workflows.ref`/`workflows.sha` | `v8.5.0`/`8227860743622e23d8ed2bc059841bedac2e668f` | The reusable CI workflow's SHA pin and its tag comment       |
 
@@ -35,7 +35,7 @@ holds the first tenant's inputs.
 | `README.md`                     | How the repository works, the layout, starting an intent, lint, and what never goes here |
 | `intents/.gitkeep`              | The records directory, empty: the bootstrap migrates real intents in                     |
 | `policy.md`                     | A placeholder with no frontmatter until the `policy.md` schema (review item 6) is agreed |
-| `mise.toml`, `mise.lock`        | The toolchain's common tasks, and the ktiro CLI pinned through mise's go backend         |
+| `mise.toml`                     | The toolchain's common tasks, and the ktiro CLI pinned through mise's github: backend    |
 | `tasks.toml`                    | `lint-records` (`ktiro lint`) and a `lint` rollup that adds it to common's checks        |
 | `Makefile`                      | The one-line forwarder to mise                                                           |
 | `.gitmodules`                   | The toolchain at `.mise/`, with the tag recorded as `branch` for Renovate                |
@@ -48,14 +48,24 @@ CI on output ktiro cannot control, and `ktiro lint` is their contract.
 
 ## Installing ktiro in CI
 
-The rendered `mise.toml` pins the CLI as `"go:github.com/bitwise-media-group/ktiro/cmd/ktiro" = "<ktiro.version>"`, next
-to the Go it is built with, and `mise.lock` locks both. The reusable CI installs every mise pin with `--locked`, so
-`ktiro lint` runs on exactly that version, like every other linter.
+The rendered `mise.toml` pins the CLI as `"github:bitwise-media-group/ktiro" = "<ktiro.version>"`, the form the
+toolchain pins its own first-party CLIs in. mise's github: backend downloads the release archive for the host,
+`ktiro_<version>_<os>_<arch>.tar.gz` (`.zip` on windows), which ktiro's GoReleaser config publishes with
+`checksums.txt`, SBOMs, cosign bundles and a build-provenance attestation. Nothing is compiled and nothing goes through
+the Go module proxy. The reusable CI installs every mise pin with `--locked`, so `ktiro lint` runs on exactly the
+archive `mise.lock` records, like every other linter. The rendered `mise.toml` also exempts the pin from the toolchain's
+release-age cooldown, so a ktiro release reaches lint at once.
 
-This needs a **tagged ktiro release**: the go backend runs `go install …@<ktiro.version>`, which resolves only a tag
-that exists. Until ktiro's first release is cut, the rendered CI cannot install the CLI.
+This needs a **ktiro release with binaries**: v0.1.1 or later. v0.1.0 has no assets, so a pin on it cannot install.
 
-The Go pin (`1.27.4`, matching ktiro's own) and its checksums in `mise.lock.tmpl` change together.
+The template does not render `mise.lock`: it cannot know a release's checksums ahead of time, so the repository owns its
+lockfile. The bootstrap creates it (below) and Renovate keeps it current with the pin. A template update that stops
+rendering a file deletes it only while it is exactly as rendered, and reports a conflict that keeps the repository's
+copy if it has changed. A repository rendered from an earlier version of this template therefore either loses its old
+`mise.lock` (still the go-backend lock it was rendered with, which the new pin makes stale anyway) or keeps it as a
+conflict ("deleted upstream, modified here"). Either way, run `mise lock github:bitwise-media-group/ktiro` after the
+update and commit the result; after a conflict, keep the file and remove `mise.lock` from the `conflicts` list in
+`.ktiro/template.lock`. From then on the engine never touches `mise.lock`: it is no longer a file the template produces.
 
 ## Bootstrapping
 
@@ -67,6 +77,8 @@ cd ktiro-intents
 git init -b main
 git submodule add --name toolchain https://github.com/<org>/toolchain.git .mise
 git -C .mise -c advice.detachedHead=false checkout --quiet <toolchain.ref>
+mise trust --all
+mise lock github:bitwise-media-group/ktiro
 git add -A
 git commit -m "chore: render ktiro-intents from the ktiro intents template"
 ```
@@ -79,3 +91,6 @@ Then create the repository on the forge, install the tenant's ktiro GitHub App o
   add. The rendered `branch = <toolchain.ref>` is what lets Renovate's `git-submodules` manager propose newer tags.
 - After the bootstrap, Renovate moves the gitlink and the `branch` line together. A template update re-renders
   `.gitmodules` from the recorded inputs, so it never moves the submodule back.
+- `mise lock` runs once, here, and writes `mise.lock` with the ktiro archive's URL and checksum for each platform the
+  toolchain locks (linux x64 and arm64, macOS arm64; add others with `--platform`). Name the tool: a bare `mise lock`
+  also rewrites the toolchain's own lockfile inside `.mise/`. From then on Renovate updates the lockfile with the pin.

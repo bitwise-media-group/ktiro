@@ -84,8 +84,10 @@ mise trust --all
 mise install
 ```
 
-mise installs the ktiro CLI from its pin in `mise.toml`, built from source by the pinned Go, so `ktiro` is on the path
-of every task. CI installs it the same way.
+mise installs the ktiro CLI from its pin in `mise.toml`: the prebuilt binary from the ktiro GitHub release, checked
+against the checksum `mise.lock` records for the platform, so `ktiro` is on the path of every task. CI installs it the
+same way. This repository owns `mise.lock`; Renovate updates it with the pin. To lock a pin you changed by hand, run
+`mise lock github:bitwise-media-group/ktiro`: a bare `mise lock` also rewrites the toolchain's lockfile inside `.mise/`.
 
 ## Template
 

@@ -20,6 +20,19 @@ The repo is on the shared toolchain's `go` archetype, laid out like patchy. The 
 Bun and Tailwind 4, bundled into one self-contained page that the Go build embeds under `-tags withui`
 (`ui/embed_ui.go`). The palette is patchy's, re-tinted from verdigris toward azure (`ui/src/styles/tokens.css`).
 
+## Installing the CLI
+
+Each release (v0.1.1 and later) ships the `ktiro` CLI as prebuilt archives for linux, darwin and windows on amd64 and
+arm64 (`ktiro_<version>_<os>_<arch>.tar.gz`, `.zip` on windows), with `checksums.txt`, SBOMs, cosign bundles and a
+build-provenance attestation (`.goreleaser.yaml`). Pin it with mise's github: backend, as the intents template does:
+
+```toml
+[tools]
+"github:bitwise-media-group/ktiro" = "v0.1.1"
+```
+
+`mise run snapshot` builds the same archives locally into `dist/`, without signing or publishing.
+
 ## Deploying
 
 The code, its image and its manifests live together in this repo, on the same supply chain as the platform's other

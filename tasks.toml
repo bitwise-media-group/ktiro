@@ -122,6 +122,23 @@ description = "build the UI bundle and every ktiro binary into bin/"
 dir = "{{config_root}}"
 run = [{ task = "ui" }, "./hack/build.sh"]
 
+# Override the go archetype's snapshot and release (the reusable release
+# workflow runs `mise run release --draft`; the extra argument lands on the
+# goreleaser command line) to run goreleaser through hack/goreleaser.sh, which
+# versions it from the root package's vX.Y.Z tags and never from a template's
+# template-<name>--vX.Y.Z. GoReleaser compiles the CLI itself
+# (.goreleaser.yaml); the CLI does not embed the UI, so neither task needs the
+# ui task the build task runs first.
+[snapshot]
+description = "build a local release snapshot (binaries + archives, no publish, signing, or notarization)"
+dir = "{{config_root}}"
+run = "./hack/goreleaser.sh release --snapshot --clean --skip=sign,notarize"
+
+[release]
+description = "build and publish a release (needs a vX.Y.Z tag + creds)"
+dir = "{{config_root}}"
+run = "./hack/goreleaser.sh release --clean"
+
 [ci]
 description = "the gates the reusable CI workflow runs"
 run = [
