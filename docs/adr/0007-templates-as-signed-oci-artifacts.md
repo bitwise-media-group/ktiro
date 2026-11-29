@@ -24,8 +24,10 @@ with immutable edge tags and stable promotion ([`patchy.yaml`](../../patchy.yaml
 **Template sources live in `templates/<name>/`** in this repository: `intents` and `agents` in M1, `toolchain` and
 `workflows-github-actions` in M2.
 
-**Each template is its own release-please package,** with component `template-<name>` and `tag-separator: "--"`, so a
-release is tagged `template-<name>--v<version>`. The root package excludes `templates/**`.
+**Each template is its own release-please package,** with component `template-<name>` and the default tag separator, so
+a release is tagged `template-<name>-v<version>`. (A `--` separator was planned, but release-please 17 parses
+`template-intents--v0.1.0` as component `template-intents-` and never finds the previous release.) The root package
+excludes `templates/**`.
 
 **A `template.yaml` describes each template:**
 
@@ -48,11 +50,11 @@ Files that match `render` go through the template engine. Everything else is cop
 **Renovate bumps `baseline.ref`** through a custom manager on the git-tags datasource. The bump releases that template's
 package alone.
 
-**Each release publishes `oci://<registry>/templates/<name>`,** through `patchy build` manifests entries (the Flux
-artifact format) and `patchy-publish`. Artifacts are signed, edge tags are immutable, and a release promotes to stable.
-Whether `patchy-publish` and promotion handle one version per package with a per-template `patchy.yaml` is the first
-thing M2 checks. If they do not, the fallback is `ktiro template publish`: oras-go plus a cosign keyless step in the
-same workflow.
+**Each release publishes `oci://<registry>/templates/<name>`** with `ktiro template publish`: the Flux artifact format
+that `patchy build` manifests entries use, a sigstore signature attached as an OCI referrer, immutable edge tags, and a
+release that promotes the newest edge build to stable. M2 found `patchy-publish` cannot publish one version per package
+without workarounds, and patchy is being deprecated ([0001](0001-ktiro-replaces-patchy.md)), so templates never depend
+on it.
 
 **Onboarding resolves, verifies, renders and locks.** ktiro resolves a channel to the newest semver tag, pulls by
 digest, and verifies the sigstore bundle (found through OCI referrers) against the identity of this repository's release
@@ -87,7 +89,6 @@ adopts them instead.
 
 - One release-please package per template means more tags, more release pull requests and more configuration in
   `release-please-config.json`.
-- Until M2 resolves it, the publishing path depends on an open question about `patchy-publish`.
 - Three-way updates depend on rendering old versions exactly, so a template's rendering must be deterministic for given
   inputs.
 - The adopted bitwise repositories follow a different path from every other tenant's rendered ones.

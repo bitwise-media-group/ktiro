@@ -13,5 +13,6 @@ that were rejected and why.
 | [0006](0006-application-level-envelope-encryption.md)          | Application-level envelope encryption          | Accepted | 2026-11-28 |
 | [0007](0007-templates-as-signed-oci-artifacts.md)              | Templates as signed OCI artifacts              | Accepted | 2026-11-28 |
 | [0008](0008-hil-conversations-in-a-compliance-hold-archive.md) | HIL conversations in a compliance-hold archive | Accepted | 2026-11-29 |
+| [0009](0009-evidence-blobs-outside-git.md)                     | Evidence blobs outside git                     | Accepted | 2026-11-29 |
 
 New records take the next number and the filename `NNNN-kebab-title.md`.

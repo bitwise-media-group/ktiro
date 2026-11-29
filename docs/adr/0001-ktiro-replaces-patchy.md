@@ -44,6 +44,16 @@ delete. patchy's CRD-based pipeline state does not move either; ktiro keeps runt
 **The decision record's gate still applies.** M4 must pass its ten criteria on GKE, and M8 includes EKS passing the same
 gate. What ktiro does if a blocking criterion fails is not decided here; it belongs to the M4 intent.
 
+**patchy's supply chain moves into the ktiro CLI too** (amended 2026-11-29). `patchy build` and the `patchy-publish`
+action package, sign, scan, mirror and promote images and Flux artifacts for every repository in the organisation, ktiro
+included. ktiro must not depend on a tool it deprecates, so:
+
+- template publishing uses `ktiro template publish` from M2 (the Flux artifact format, sigstore signing, promotion),
+  never `patchy-publish`;
+- the rest of `patchy build` (multi-arch images, manifests, scanning, mirroring) is ported to a `ktiro build` command
+  group, and github-workflows gains a `ktiro-publish` action that the organisation's repositories move onto;
+- both land before patchy is deprecated, and nothing new takes a dependency on patchy's tooling.
+
 **Deprecation path.**
 
 1. Until M8, patchy keeps running findings on Jobs and the broker, as it does today. Its own Phase 2 (the chart change,
@@ -79,9 +89,9 @@ gate. What ktiro does if a blocking criterion fails is not decided here; it belo
   directory.
 - Write M4 and M8 as intents in `ktiro-intents` (dogfood stage A, after M1).
 - Record the proof-of-concept evidence in ktiro once M4 runs it.
-- This ADR covers patchy's findings pipeline and agent runtime. ktiro's own release uses `patchy build` and
-  `patchy-publish` ([0007](0007-templates-as-signed-oci-artifacts.md)); what happens to patchy's supply-chain tooling
-  when patchy is deprecated is not decided.
+- Port `patchy build` into `ktiro build`, and replace the `patchy-publish` action with `ktiro-publish`, as intents in
+  `ktiro-intents` that patchy's deprecation depends on. Until then ktiro's own image and manifests still publish through
+  `patchy-publish`; its templates do not ([0007](0007-templates-as-signed-oci-artifacts.md)).
 
 ## Alternatives considered
 
