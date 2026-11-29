@@ -29,7 +29,7 @@ func splitLines(s string) []string {
 // for every index of a, the index of the b line it is matched with, or -1.
 // Matched indices increase strictly.
 func matchLines(a, b []string) []int {
-	ids := make(map[string]int, len(a)+len(b))
+	ids := make(map[string]int)
 	intern := func(lines []string) []int {
 		out := make([]int, len(lines))
 		for i, l := range lines {
@@ -77,6 +77,11 @@ func (d *differ) compare(a0, a1, b0, b1 int) {
 	d.compare(x, a1, y, b1)
 }
 
+// maxDiffLines bounds the ranges bisect searches, so its O(n+m) buffers stay
+// small. Template files are nowhere near it; beyond it two files are merged as
+// if they shared no line.
+const maxDiffLines = 1 << 20
+
 // bisect finds where the forward and reverse searches for a shortest edit
 // script between a[a0:a1] and b[b0:b1] meet, and returns that point. Both
 // ranges are non-empty and differ in their first and last lines, so the
@@ -85,6 +90,9 @@ func (d *differ) compare(a0, a1, b0, b1 int) {
 // fails only when the ranges share no line at all.
 func (d *differ) bisect(a0, a1, b0, b1 int) (x, y int, ok bool) {
 	n, m := a1-a0, b1-b0
+	if n > maxDiffLines || m > maxDiffLines {
+		return 0, 0, false // too large to search; compare leaves the range unmatched, still a valid diff
+	}
 	limit := (n + m + 1) / 2
 	s := &bisection{d: d, a0: a0, a1: a1, b0: b0, b1: b1, n: n, m: m, delta: n - m, offset: limit,
 		vf: make([]int, 2*limit+2), vb: make([]int, 2*limit+2)}

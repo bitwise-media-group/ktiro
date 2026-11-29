@@ -104,7 +104,7 @@ func MergeInputs(base, over Inputs) Inputs {
 
 // mergeObject merges two objects as MergeInputs does.
 func mergeObject(base, over map[string]any) map[string]any {
-	out := make(map[string]any, len(base)+len(over))
+	out := make(map[string]any, len(base))
 	maps.Copy(out, base)
 	for k, v := range over {
 		if vo, ok := asObject(v); ok {

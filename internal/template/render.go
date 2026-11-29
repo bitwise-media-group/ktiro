@@ -115,7 +115,7 @@ func (t *Template) rewriter(data any) (*strings.Replacer, error) {
 	if len(t.Manifest.Rewrites) == 0 {
 		return nil, nil
 	}
-	pairs := make([]string, 0, 2*len(t.Manifest.Rewrites))
+	var pairs []string
 	for i, rw := range t.Manifest.Rewrites {
 		to, err := execute(fmt.Sprintf("rewrites[%d].to", i), []byte(rw.To), data)
 		if err != nil {
