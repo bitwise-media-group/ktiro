@@ -1,0 +1,78 @@
+Render fixture: a template with a baseline, rewrites, the render allowlist and verbatim files.
+A header's trailing 0755 is the file's mode. The test adds template/baseline/logo.png, a binary.
+-- template/baseline/.github/workflows/ci.yaml --
+name: ci
+on: push
+jobs:
+  ci:
+    uses: bitwise-media-group/github-workflows/.github/workflows/ci.yaml@v8
+    with:
+      sha: ${{ github.sha }}
+-- template/baseline/README.md --
+# bitwise-media-group toolchain (replaced by files/README.md)
+-- template/baseline/mise.toml --
+# Copyright 2026 Bitwise Media Group Ltd.
+[tasks.lint]
+run = "bitwise-media-group/toolchain lint"
+-- template/files/.github/workflows/release.yaml --
+name: release
+jobs:
+  release:
+    uses: {{ .Tenant.Org }}/github-workflows/.github/workflows/release.yaml@v8
+    with:
+      ref: ${{ "{{" }} github.ref }}
+-- template/files/README.md --
+# {{ .Tenant.Org }} on {{ .Forge | upper }}
+
+Products: {{ join ", " .Products }}.
+Region: {{ index .Tenant "Region" | default "eu-west-1" }}.
+-- template/files/bin/setup.sh 0755 --
+#!/usr/bin/env sh
+echo "{{ verbatim }}"
+-- template/files/config/settings.yaml.tmpl --
+org: {{ .Tenant.Org | quote }}
+{{- range .Products }}
+product: {{ . }}
+{{- end }}
+-- template/files/docs/verbatim.md --
+Not rendered: {{ .Tenant.Org }} and ${{ github.sha }} stay as they are,
+and bitwise-media-group is not rewritten outside the baseline.
+-- template/template.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Template
+metadata:
+  name: toolchain
+  description: Render fixture with a baseline, rewrites, the render allowlist and verbatim files.
+  version: 1.2.3
+inputs:
+  type: object
+  additionalProperties: false
+  required: [tenant, forge]
+  properties:
+    tenant:
+      type: object
+      additionalProperties: false
+      required: [org]
+      properties:
+        org: { type: string, pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$" }
+        region: { type: string }
+    forge: { enum: [github, gitlab] }
+    products: { type: array, items: { type: string } }
+baseline:
+  git: https://github.com/bitwise-media-group/toolchain
+  ref: v4.2.0
+rewrites:
+  - from: bitwise-media-group
+    to: "{{ .Tenant.Org }}"
+  - from: Bitwise Media Group
+    to: "{{ .Tenant.Org | upper }}"
+render:
+  - README.md
+  - "**/*.tmpl"
+  - .github/workflows/*.yaml
+buildSystem: github-actions
+-- inputs.yaml --
+tenant:
+  org: acme
+forge: github
+products: [web, api]

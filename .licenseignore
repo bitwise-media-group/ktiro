@@ -6,3 +6,6 @@
 bin/**
 coverage/**
 commit.sh
+templates/**
+internal/template/testdata/**
+internal/records/testdata/**

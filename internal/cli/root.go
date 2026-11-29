@@ -46,6 +46,8 @@ type Options struct {
 // ErrNotImplemented, then the milestone that delivers it, e.g. "ktiro lint:
 // not implemented yet (M1)". It hangs off Options so a stub's constructor has
 // the same signature as the real command that replaces it.
+//
+//nolint:unparam // only M2 stubs remain today; later milestones add their own.
 func (*Options) notImplemented(cmd *cobra.Command, milestone string) error {
 	return fmt.Errorf("%s: %w (%s)", cmd.CommandPath(), ErrNotImplemented, milestone)
 }
@@ -101,6 +103,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if isUsage(err) {
 		_, _ = fmt.Fprintln(stderr, "\nRun 'ktiro --help' for usage.")
 		return ExitUsage
+	}
+	// A command with an outcome a caller may branch on (template update's
+	// conflicts, ExitConflict) carries its own code.
+	var coded interface{ ExitCode() int }
+	if errors.As(err, &coded) {
+		return coded.ExitCode()
 	}
 	return ExitError
 }

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/template/template-lock.schema.json",
+  "title": "ktiro .ktiro/template.lock",
+  "description": "PROVISIONAL until the M1 schema review (item 9). Records every template rendered into a repository, so an update can re-render the locked version with the same inputs and three-way merge the newer one. Written by ktiro, sorted by name; not edited by hand.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "templates"],
+  "properties": {
+    "apiVersion": { "const": "ktiro.bitwisemedia.uk/v1alpha1" },
+    "kind": { "const": "TemplateLock" },
+    "templates": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "digest", "source", "inputs", "inputsHash"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "digest": {
+          "$ref": "#/$defs/sha256",
+          "description": "The template's content digest: the OCI manifest digest for a published artifact, or the tree digest of template.yaml, files/ and baseline/ for a directory source."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the template came from: dir:<path> or oci://<registry>/templates/<name>."
+        },
+        "inputs": {
+          "type": "object",
+          "description": "The inputs the template was rendered with, kept so an update re-renders with them. They hold no personal data."
+        },
+        "inputsHash": {
+          "$ref": "#/$defs/sha256",
+          "description": "sha256 of the inputs as canonical JSON: sorted keys, no insignificant whitespace, no HTML escaping."
+        },
+        "conflicts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Paths the last update left in conflict. Present only until they are resolved; remove the list once they are."
+        }
+      }
+    },
+    "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+  }
+}

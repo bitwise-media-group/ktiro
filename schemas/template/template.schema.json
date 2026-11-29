@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/template/template.schema.json",
+  "title": "ktiro template.yaml",
+  "description": "PROVISIONAL until the M1 schema review (item 8). The manifest at the root of a template directory, beside files/ (the template's own files) and an optional baseline/ (the baseline tree, vendored by `ktiro template build`). Rendered output is the baseline with `rewrites` applied, overlaid by files/; files under files/ that match `render` go through text/template, everything else is copied byte for byte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata"],
+  "properties": {
+    "apiVersion": { "const": "ktiro.bitwisemedia.uk/v1alpha1" },
+    "kind": { "const": "Template" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/dnsLabel",
+          "description": "The template's name: its directory under templates/, its release-please component (template-<name>) and its OCI repository (templates/<name>). The lock keys entries by it."
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "version": {
+          "$ref": "#/$defs/semver",
+          "description": "Optional; release-please can keep it current. A published artifact's tag takes precedence. A directory source without one locks as 0.0.0-dev."
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "const": "object" } },
+      "description": "A JSON Schema (draft 2020-12) for the inputs document, for example tenant.org, forge and product. It must describe an object. References to remote schemas are not resolved. Templates see the inputs as `.`, with the first letter of every key upper-cased, so tenant.org is {{ .Tenant.Org }}. Omitted, any object is accepted."
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["git", "ref"],
+      "description": "Where baseline/ is vendored from at build time. Renovate bumps `ref`.",
+      "properties": {
+        "git": { "type": "string", "pattern": "^https://[^\\s]+$" },
+        "ref": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "rewrites": {
+      "type": "array",
+      "description": "Literal substitutions applied, in one pass, to the baseline's text files (never to binaries, which contain a NUL byte, nor to files/). Each `to` is rendered as a template against the inputs first.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "type": "string", "minLength": 1 },
+          "to": { "type": "string" }
+        }
+      }
+    },
+    "render": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Glob allowlist, relative to files/, of the files that go through text/template (`**` matches any number of directories). A rendered file loses a .tmpl suffix. Every other file is copied byte for byte.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "buildSystem": {
+      "$ref": "#/$defs/dnsLabel",
+      "description": "For workflows templates only: the build system the workflows target, e.g. github-actions."
+    }
+  },
+  "dependentRequired": { "rewrites": ["baseline"] },
+  "$defs": {
+    "dnsLabel": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    }
+  }
+}

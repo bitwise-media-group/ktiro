@@ -1,0 +1,52 @@
+The rendered testdata/render.txtar, lock included, less the binary logo.png.
+-- .github/workflows/ci.yaml --
+name: ci
+on: push
+jobs:
+  ci:
+    uses: acme/github-workflows/.github/workflows/ci.yaml@v8
+    with:
+      sha: ${{ github.sha }}
+-- .github/workflows/release.yaml --
+name: release
+jobs:
+  release:
+    uses: acme/github-workflows/.github/workflows/release.yaml@v8
+    with:
+      ref: ${{ github.ref }}
+-- .ktiro/template.lock --
+# Written by ktiro template render and update. Do not edit by hand.
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: TemplateLock
+templates:
+  - name: toolchain
+    version: 1.2.3
+    digest: sha256:f8d14d480f0cdf64b0e16c7047125f084695ec3538718a39c2ca1b3971c3c54a
+    source: dir:template
+    inputs:
+      forge: github
+      products:
+        - web
+        - api
+      tenant:
+        org: acme
+    inputsHash: sha256:080f66ebe1c7dea32753d7c3ad752943af7e27d7e1c15c9c1191175a9c1c0c70
+-- README.md --
+# acme on GITHUB
+
+Products: web, api.
+Region: eu-west-1.
+-- bin/setup.sh 0755 --
+#!/usr/bin/env sh
+echo "{{ verbatim }}"
+-- config/settings.yaml --
+org: "acme"
+product: web
+product: api
+-- docs/verbatim.md --
+Not rendered: {{ .Tenant.Org }} and ${{ github.sha }} stay as they are,
+and bitwise-media-group is not rewritten outside the baseline.
+-- mise.toml --
+# Copyright 2026 ACME Ltd.
+[tasks.lint]
+run = "acme/toolchain lint"
