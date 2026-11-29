@@ -5,9 +5,9 @@
 # Plan the release workflow's template publishing: which templates publish
 # on this push, and how. Each template under templates/ is its own
 # release-please package (component template-<name>, tagged
-# template-<name>-v<version>), so each gets one entry, or none:
+# template-<name>--v<version>), so each gets one entry, or none:
 #
-#   release  release-please tagged this commit template-<name>-vX.Y.Z: build
+#   release  release-please tagged this commit template-<name>--vX.Y.Z: build
 #            the release commit as X.Y.Z-edge.<ts>.g<commit>, then promote that
 #            build to vX.Y.Z (ktiro template publish --mode edge, then
 #            --mode promote)
@@ -96,7 +96,7 @@ for manifest in templates/*/template.yaml; do
   # a release of this package tagged on this commit (release-please's tags
   # are lightweight; an annotated one is peeled)
   released=""
-  refs="$(gh api "repos/$repo/git/matching-refs/tags/template-$name-v" \
+  refs="$(gh api "repos/$repo/git/matching-refs/tags/template-$name--v" \
     --jq '.[] | [.ref, .object.type, .object.sha] | @tsv')"
   while IFS=$'\t' read -r ref type object; do
     [ -n "$ref" ] || continue
@@ -104,7 +104,7 @@ for manifest in templates/*/template.yaml; do
       object="$(gh api "repos/$repo/git/tags/$object" --jq '.object.sha')"
     fi
     if [ "$object" = "$sha" ]; then
-      released="${ref#refs/tags/template-"$name"-v}"
+      released="${ref#refs/tags/template-"$name"--v}"
     fi
   done <<<"$refs"
   if [ -n "$released" ]; then

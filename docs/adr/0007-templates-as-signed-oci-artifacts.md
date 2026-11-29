@@ -24,10 +24,11 @@ with immutable edge tags and stable promotion ([`patchy.yaml`](../../patchy.yaml
 **Template sources live in `templates/<name>/`** in this repository: `intents` and `agents` in M1, `toolchain` and
 `workflows-github-actions` in M2.
 
-**Each template is its own release-please package,** with component `template-<name>` and the default tag separator, so
-a release is tagged `template-<name>-v<version>`. (A `--` separator was planned, but release-please 17 parses
-`template-intents--v0.1.0` as component `template-intents-` and never finds the previous release.) The root package
-excludes `templates/**`.
+**Each template is its own release-please package,** with component `template-<name>` and `tag-separator: "--"`, so a
+release is tagged `template-<name>--v<version>`: the organisation's convention for component tags, which its
+`version-tags-only` ruleset allows to be created and its `immutable-tags` ruleset freezes. (M2 briefly used a single
+`-`, believing release-please could not parse `--`; the org's skills repository releases with `--` through the same
+workflow, and the ruleset refused the single-dash tags.) The root package excludes `templates/**`.
 
 **A `template.yaml` describes each template:**
 

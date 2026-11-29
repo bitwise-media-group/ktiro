@@ -87,7 +87,7 @@ first release.
 ## Publishing
 
 This directory is the `templates/workflows-github-actions` release-please package, component
-`template-workflows-github-actions`, tagged `template-workflows-github-actions-vX.Y.Z`. It publishes
+`template-workflows-github-actions`, tagged `template-workflows-github-actions--vX.Y.Z`. It publishes
 `oci://<registry>/templates/workflows-github-actions` with `ktiro template publish` exactly as the
 [`toolchain` template](../toolchain/README.md#publishing) does: edge builds on every change, a stable tag built and
 promoted on the release commit, all signed keylessly as this repository's `release.yaml`.

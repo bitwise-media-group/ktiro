@@ -68,7 +68,7 @@ template update never touches the symlinks, because the template does not produc
 ## Publishing
 
 This directory is the `templates/toolchain` release-please package, component `template-toolchain`, tagged
-`template-toolchain-vX.Y.Z`. release-please keeps `metadata.version` current through the `x-release-please-version`
+`template-toolchain--vX.Y.Z`. release-please keeps `metadata.version` current through the `x-release-please-version`
 marker. The release workflow publishes `oci://<registry>/templates/toolchain` with `ktiro template publish`, which
 vendors the baseline, packs the template as a Flux OCI artifact, pushes it and signs it:
 

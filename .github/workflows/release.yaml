@@ -12,7 +12,7 @@
 # (modules/google image.channel = "edge"), so every push to main reaches it.
 #
 # Each template under templates/ is its own release-please package
-# (component template-<name>, tagged template-<name>-vX.Y.Z; the root package
+# (component template-<name>, tagged template-<name>--vX.Y.Z; the root package
 # excludes templates/), published as the signed Flux artifact
 # oci://<registry>/templates/<name> by the publish-templates job with
 # `ktiro template publish`, built from this checkout: one matrix leg per
@@ -116,7 +116,7 @@ jobs:
                   signing-kms-key: ${{ vars.SIGNING_KMS_KEY }}
 
     # Which templates publish on this push, and how (.github/scripts/template-plan.sh):
-    # release when release-please tagged this commit template-<name>-vX.Y.Z,
+    # release when release-please tagged this commit template-<name>--vX.Y.Z,
     # edge when the push changed templates/<name>/ without releasing it. The
     # reusable release workflow exposes release-please's root outputs only,
     # not its per-path ones, so a release is recognised by its tag here. Also
