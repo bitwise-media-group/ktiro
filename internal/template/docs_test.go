@@ -30,6 +30,9 @@ func TestDocsExamplesParse(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// release-please bumps the real manifest's metadata.version on every release; the doc's example keeps
+		// whatever version it was written at, so the version is not part of the comparison.
+		doc.Metadata.Version, want.Metadata.Version = "", ""
 		a, _ := json.Marshal(doc)
 		b, _ := json.Marshal(want)
 		if string(a) != string(b) {
