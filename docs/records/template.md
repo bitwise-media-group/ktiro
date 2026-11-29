@@ -96,7 +96,8 @@ requires: [toolchain, workflows-github-actions]
    template's output is plain files and the bootstrap recreates them. Paths that `baseline.exclude` matches are not
    vendored, so they are neither in the published artifact nor in any render; the render skips them too, should a
    hand-vendored `baseline/` hold them. Globs match each file's path (`**` spans directories, `*` stays within one), so
-   `security/**` excludes a directory. `exclude` applies to the baseline only, never to `files/`.
+   `security/**` excludes a directory. `exclude` applies to the baseline only, never to `files/`. The baseline's own
+   `.ktiro/` is always excluded: it holds that repository's lock (an adopted baseline's), never a tenant's.
 2. **Plus the rewrites.** Each `from` is replaced by its `to`, rendered against the inputs, in one pass over every text
    file of the baseline. A file containing a NUL byte is binary and is never rewritten.
 3. **Overlaid by `files/`.** A file under `files/` replaces the baseline's file at the same path. Files that match

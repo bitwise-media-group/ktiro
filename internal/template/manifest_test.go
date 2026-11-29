@@ -132,10 +132,14 @@ func TestBaselineExcludes(t *testing.T) {
 	for p, want := range map[string]bool{
 		"security/a.md": true, "security/x/y.md": true, "mise.lock": true, "sub/mise.lock": false,
 		"securityx": false, "README.md": false,
+		".ktiro/template.lock": true, ".ktiro": true, ".ktirox/a": false,
 	} {
 		if got := b.Excludes(p); got != want {
 			t.Errorf("Excludes(%q) = %v, want %v", p, got, want)
 		}
+	}
+	if !(&Baseline{}).Excludes(LockPath) {
+		t.Errorf("a baseline without exclude vendors %s", LockPath)
 	}
 	if (*Baseline)(nil).Excludes("a") {
 		t.Errorf("a nil baseline excludes a path")

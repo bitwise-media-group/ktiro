@@ -23,7 +23,10 @@ import (
 
 // LockPath is where a repository records the templates rendered into it,
 // relative to the repository root.
-const LockPath = ".ktiro/template.lock"
+const LockPath = stateDir + "/template.lock"
+
+// stateDir holds ktiro's own state for a repository, such as its lock.
+const stateDir = ".ktiro"
 
 // lockHeader opens every lock ktiro writes.
 const lockHeader = "# Written by ktiro template render and update. Do not edit by hand.\n"

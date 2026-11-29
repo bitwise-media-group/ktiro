@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	texttemplate "text/template"
 
@@ -97,11 +98,17 @@ type Baseline struct {
 	Exclude []string `json:"exclude,omitempty"`
 }
 
-// Excludes reports whether the baseline-relative file path matches
-// b.Exclude. A nil Baseline excludes nothing.
+// Excludes reports whether a tenant never receives the baseline-relative
+// file path: it is under .ktiro/, or it matches b.Exclude. .ktiro/ is ktiro's
+// own state for the baseline repository, such as the lock an adopted baseline
+// records (adopted: true, the baseline's own inputs), which must not reach a
+// tenant's render. A nil Baseline excludes nothing.
 func (b *Baseline) Excludes(rel string) bool {
 	if b == nil {
 		return false
+	}
+	if rel == stateDir || strings.HasPrefix(rel, stateDir+"/") {
+		return true
 	}
 	for _, p := range b.Exclude {
 		if doublestar.MatchUnvalidated(p, rel) {

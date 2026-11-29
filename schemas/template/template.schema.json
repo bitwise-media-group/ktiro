@@ -42,7 +42,7 @@
         "exclude": {
           "type": "array",
           "uniqueItems": true,
-          "description": "Globs (doublestar: `**` matches any number of directories), relative to the baseline repository's root and matched against each file's path, of baseline files a tenant never receives. `ktiro template build` does not vendor them, so the published artifact does not contain them, and a render skips any that a baseline/ does contain. `<dir>/**` excludes a directory. files/ is not affected.",
+          "description": "Globs (doublestar: `**` matches any number of directories), relative to the baseline repository's root and matched against each file's path, of baseline files a tenant never receives. `ktiro template build` does not vendor them, so the published artifact does not contain them, and a render skips any that a baseline/ does contain. `<dir>/**` excludes a directory. The baseline's .ktiro/ (its own lock, when the baseline is adopted) is always excluded. files/ is not affected.",
           "items": { "type": "string", "minLength": 1 }
         }
       }
