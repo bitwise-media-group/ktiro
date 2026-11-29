@@ -44,7 +44,7 @@
     "subject": {
       "type": "array",
       "minItems": 1,
-      "description": "What is being decided, pinned to exact bytes. Per gate (checked by `ktiro lint`): intent-accepted pins intent.md; plan-approved pins plan.md; ready-for-review pins the merge set's pull request heads; technically-sound pins runs/technical.md; results-accepted pins evidence/manifest.yaml (with the dark-deployed version and flag); outcome-confirmed pins runs/operate.md.",
+      "description": "What is being decided, pinned to exact bytes. Per gate (checked by `ktiro lint`): intent-accepted pins intent.md; plan-approved pins plan.md; ready-for-review pins the merge set's pull request heads; technically-sound pins runs/technical.md; results-accepted pins evidence.yaml (which pins the deployment); outcome-confirmed pins runs/operate.md.",
       "items": {
         "type": "object",
         "additionalProperties": false,

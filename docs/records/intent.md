@@ -9,9 +9,10 @@ checks it and the body rules below.
 intents/0128-invoice-zip-export/
   intent.md      the request and its definition (this record)
   plan.md        the plan
-  hil/           001-question.md, 002-gate.md, ...: questions, answers and gate decisions
+  hil/           001-interruption.md, 002-gate.md, ...: interruptions and gate decisions
   runs/          defining.md, engineering.md, ...: one report per phase run
-  evidence/      manifest.yaml, and blobs by digest
+  deployments/   001-production.yaml, ...: one record per deployment event
+  evidence.yaml  what the business reviewer saw; its blobs live outside git
 ```
 
 `intent.md` is close to write-once. It changes when someone edits the request or the definer refines it, never on a

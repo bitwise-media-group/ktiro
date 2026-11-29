@@ -1,0 +1,782 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/records/run.schema.json",
+  "title": "ktiro runs/<phase>.md frontmatter",
+  "description": "The report of an agent's work in one phase of an intent. One file per phase, overwritten on each attempt with attempt incremented; earlier attempts stay in git history, and a gate pins the commit and digest of the attempt its approver saw. The controller writes it through the outbox when the phase run ends. It carries usage totals (per-call detail stays in PostgreSQL), session transcript pointers when the tenant retains conversations (ADR 0008), and phase-specific blocks: what defining or planning produced, the engineering slices and their pull requests, the technical verdicts and outcome grading, the business run's pinned deployment and evidence, and the operate ramp, its deployments, metrics and final grading.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "intent",
+    "phase",
+    "attempt",
+    "agent",
+    "result",
+    "usage"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "ktiro.bitwisemedia.uk/v1alpha1"
+    },
+    "kind": {
+      "const": "Run"
+    },
+    "intent": {
+      "$ref": "#/$defs/intentID"
+    },
+    "phase": {
+      "enum": [
+        "defining",
+        "planning",
+        "engineering",
+        "technical",
+        "business",
+        "operate"
+      ]
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Incremented each time the phase runs again."
+    },
+    "agent": {
+      "$ref": "#/$defs/agentID",
+      "description": "The agent that ran the phase (usually the orchestrator)."
+    },
+    "result": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "abandoned"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the run failed or was abandoned."
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turns",
+        "tokens",
+        "costUsd",
+        "interruptions",
+        "hoursBlocked"
+      ],
+      "description": "Totals for the run. Per-call detail stays in PostgreSQL.",
+      "properties": {
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "input",
+            "output"
+          ],
+          "properties": {
+            "input": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheRead": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cacheWrite": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "costUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "interruptions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many times the flow stopped for a person during this run."
+        },
+        "hoursBlocked": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Hours the run waited on people."
+        }
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "description": "Pointers to the archived agent session transcripts, only when the tenant retains conversations (ADR 0008).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "archive",
+          "digest"
+        ],
+        "properties": {
+          "archive": {
+            "type": "string",
+            "pattern": "^archive://[a-z0-9]([-a-z0-9]*[a-z0-9])?/[0-9]{4,}/sessions/[A-Za-z0-9._-]+/$"
+          },
+          "digest": {
+            "$ref": "#/$defs/digest"
+          }
+        }
+      }
+    },
+    "produced": {
+      "$ref": "#/$defs/pinnedFile",
+      "description": "defining and planning: the intent.md or plan.md the run wrote."
+    },
+    "slices": {
+      "type": "array",
+      "minItems": 1,
+      "description": "engineering: every slice of the plan, and what became of it under the plan's deviation rule.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/sliceID"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "split",
+              "merged",
+              "skipped"
+            ]
+          },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "repo",
+                "number",
+                "head"
+              ],
+              "properties": {
+                "repo": {
+                  "$ref": "#/$defs/repo"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "head": {
+                  "$ref": "#/$defs/commit"
+                }
+              }
+            }
+          },
+          "deviation": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Required unless done: how the slice was split, merged or skipped, and why."
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "not": {
+                "const": "done"
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "deviation"
+          ]
+        }
+      }
+    },
+    "verdicts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "review",
+        "security"
+      ],
+      "description": "technical: the blind code review and security review.",
+      "properties": {
+        "review": {
+          "$ref": "#/$defs/verdict"
+        },
+        "security": {
+          "$ref": "#/$defs/verdict"
+        }
+      }
+    },
+    "outcome": {
+      "type": "array",
+      "minItems": 1,
+      "description": "technical and operate: intent.md's rubric graded by id. Criteria checked by the canary stay pending until operate.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^O[1-9][0-9]*$"
+          },
+          "status": {
+            "enum": [
+              "passing",
+              "failing",
+              "pending"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What graded it: a test, a benchmark, the canary, a person."
+          }
+        }
+      }
+    },
+    "adrs": {
+      "type": "array",
+      "description": "technical: how the change sits with the ADRs in scope.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "adr",
+          "result"
+        ],
+        "properties": {
+          "adr": {
+            "$ref": "#/$defs/adrRef"
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "concern",
+              "n/a"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "adrProposals": {
+      "type": "array",
+      "description": "technical: net-new ADRs the change implies, each agreed by a person through an interruption.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "scope",
+          "context",
+          "decision",
+          "status"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "product, or the repository the ADR lives in."
+          },
+          "context": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "agreed",
+              "rejected"
+            ]
+          },
+          "interruption": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The hil/ number that decided it."
+          }
+        }
+      }
+    },
+    "deployment": {
+      "$ref": "#/$defs/pinnedPath",
+      "description": "business: the dark deployment (deployments/NNN-<environment>.yaml) reviewed."
+    },
+    "evidence": {
+      "$ref": "#/$defs/pinnedPath",
+      "description": "business: evidence.yaml."
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "steps",
+        "finalPercent",
+        "burnInHours",
+        "status"
+      ],
+      "description": "operate: the flag's ramp against a control group.",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "finalPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "burnInHours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "paused",
+            "rolled-back"
+          ]
+        }
+      }
+    },
+    "deployments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/pinnedPath"
+      },
+      "description": "operate: the ramp and rollback deployments this run produced, in order."
+    },
+    "metrics": {
+      "type": "array",
+      "description": "operate: exposed cohort against control.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "unit",
+          "canary",
+          "control",
+          "better",
+          "threshold",
+          "ok"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "canary": {
+            "type": "number"
+          },
+          "control": {
+            "type": "number"
+          },
+          "better": {
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "threshold": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "valueObserved": {
+      "type": "number",
+      "description": "operate: the tenant's value metric measured on the exposed cohort against control, in policy.md's unit."
+    },
+    "flagRemoval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent"
+      ],
+      "description": "operate: the fast-path intent that removes the flag from the code.",
+      "properties": {
+        "intent": {
+          "$ref": "#/$defs/intentID"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "not": {
+              "const": "succeeded"
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "enum": [
+              "defining",
+              "planning"
+            ]
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/onlyProduced"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "engineering"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/onlyEngineering"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "technical"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/onlyTechnical"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "business"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/onlyBusiness"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "operate"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/$defs/onlyOperate"
+      }
+    }
+  ],
+  "$defs": {
+    "intentID": {
+      "type": "string",
+      "pattern": "^[0-9]{4,}$"
+    },
+    "sliceID": {
+      "type": "string",
+      "pattern": "^S[1-9][0-9]*$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$"
+    },
+    "flag": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 63
+    },
+    "adrRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+:.+$"
+    },
+    "agentID": {
+      "enum": [
+        "orchestrator",
+        "definer",
+        "planner",
+        "engineering",
+        "review",
+        "security",
+        "operations",
+        "knowledge",
+        "process",
+        "evidence"
+      ]
+    },
+    "pinnedPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "pinnedFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo",
+        "commit",
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "repo": {
+          "$ref": "#/$defs/repo"
+        },
+        "commit": {
+          "$ref": "#/$defs/commit"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "summary",
+        "findings"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "pass",
+            "concern"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "severity",
+              "text"
+            ],
+            "properties": {
+              "severity": {
+                "enum": [
+                  "info",
+                  "low",
+                  "medium",
+                  "high",
+                  "critical"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "at": {
+                "type": "string",
+                "minLength": 1,
+                "description": "owner/repo@commit:path[:line]"
+              }
+            }
+          }
+        }
+      }
+    },
+    "onlyProduced": {
+      "required": [
+        "produced"
+      ],
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "slices",
+            "verdicts",
+            "outcome",
+            "adrs",
+            "adrProposals",
+            "deployment",
+            "evidence",
+            "exposure",
+            "metrics",
+            "valueObserved",
+            "flagRemoval",
+            "deployments"
+          ]
+        }
+      }
+    },
+    "onlyEngineering": {
+      "required": [
+        "slices"
+      ],
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "produced",
+            "verdicts",
+            "outcome",
+            "adrs",
+            "adrProposals",
+            "deployment",
+            "evidence",
+            "exposure",
+            "metrics",
+            "valueObserved",
+            "flagRemoval",
+            "deployments"
+          ]
+        }
+      }
+    },
+    "onlyTechnical": {
+      "required": [
+        "verdicts",
+        "outcome"
+      ],
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "produced",
+            "slices",
+            "deployment",
+            "evidence",
+            "exposure",
+            "metrics",
+            "valueObserved",
+            "flagRemoval",
+            "deployments"
+          ]
+        }
+      }
+    },
+    "onlyBusiness": {
+      "required": [
+        "deployment",
+        "evidence"
+      ],
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "produced",
+            "slices",
+            "verdicts",
+            "outcome",
+            "adrs",
+            "adrProposals",
+            "exposure",
+            "metrics",
+            "valueObserved",
+            "flagRemoval",
+            "deployments"
+          ]
+        }
+      }
+    },
+    "onlyOperate": {
+      "required": [
+        "exposure",
+        "metrics",
+        "outcome",
+        "deployments"
+      ],
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "produced",
+            "slices",
+            "verdicts",
+            "adrs",
+            "adrProposals",
+            "deployment",
+            "evidence"
+          ]
+        }
+      }
+    }
+  }
+}

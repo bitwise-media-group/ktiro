@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/records/evidence.schema.json",
+  "title": "ktiro evidence.yaml",
+  "description": "What a business reviewer saw: recorded proof of the dark-deployed change, pinned to the deployment it was captured against. Blobs (screenshots, video, exchanges, logs) never enter git: they live in the tenant's content-addressed evidence store, encrypted under the tenant subject's DEK, and this file pins them by digest (ADR 0009). docs-preview items point at a non-live docs deploy instead. The evidence agent captures it after the dark deployment, as a seeded synthetic reviewer, never with real credentials; the controller stores the blobs, then writes this file through the outbox. The results-accepted gate pins this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "intent",
+    "deployment",
+    "items"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "ktiro.bitwisemedia.uk/v1alpha1"
+    },
+    "kind": {
+      "const": "Evidence"
+    },
+    "intent": {
+      "$ref": "#/$defs/intentID"
+    },
+    "deployment": {
+      "$ref": "#/$defs/pinnedPath",
+      "description": "The deployments/NNN-<environment>.yaml the evidence was captured against."
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "caption",
+          "surface",
+          "covers"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^E[1-9][0-9]*$"
+          },
+          "kind": {
+            "enum": [
+              "screenshot",
+              "video",
+              "docs-preview",
+              "http-exchange",
+              "log"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "caption": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surface": {
+            "enum": [
+              "portal",
+              "email",
+              "docs",
+              "api",
+              "cli"
+            ]
+          },
+          "covers": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^O[1-9][0-9]*$"
+            },
+            "description": "The intent's outcome ids this item demonstrates."
+          },
+          "before": {
+            "type": "string",
+            "pattern": "^E[1-9][0-9]*$",
+            "description": "Marks a before shot, naming the after item it compares to."
+          },
+          "blob": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "uri",
+              "digest",
+              "mediaType",
+              "bytes"
+            ],
+            "properties": {
+              "uri": {
+                "type": "string",
+                "pattern": "^evidence://[a-z0-9]([-a-z0-9]*[a-z0-9])?/sha256:[0-9a-f]{64}$"
+              },
+              "digest": {
+                "$ref": "#/$defs/digest"
+              },
+              "mediaType": {
+                "type": "string",
+                "pattern": "^[a-z]+/[A-Za-z0-9.+-]+$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "captured": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "by",
+              "method"
+            ],
+            "properties": {
+              "by": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "agent"
+                ],
+                "properties": {
+                  "agent": {
+                    "const": "evidence",
+                    "description": "The evidence agent: blind to the implementation, it captures from the outcome rubric alone."
+                  }
+                }
+              },
+              "viewport": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*x[1-9][0-9]*$"
+              },
+              "theme": {
+                "enum": [
+                  "light",
+                  "dark"
+                ]
+              },
+              "method": {
+                "enum": [
+                  "browser",
+                  "computer-use",
+                  "visual-test"
+                ],
+                "description": "browser: a driven browser (Playwright); computer-use: the agent operating a desktop; visual-test: committed capture code (XCUITest, snapshot tests) run against the built artifact."
+              },
+              "script": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repo",
+                  "commit",
+                  "path"
+                ],
+                "description": "The committed capture code a visual-test item ran, so the item can be reproduced.",
+                "properties": {
+                  "repo": {
+                    "$ref": "#/$defs/repo"
+                  },
+                  "commit": {
+                    "$ref": "#/$defs/commit"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            },
+            "if": {
+              "properties": {
+                "method": {
+                  "const": "visual-test"
+                }
+              },
+              "required": [
+                "method"
+              ]
+            },
+            "then": {
+              "required": [
+                "script"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "script"
+                ]
+              }
+            }
+          },
+          "preview": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "site",
+              "deploy",
+              "against"
+            ],
+            "description": "docs-preview: a non-live docs deploy, shown diffed against the live one (or another deploy).",
+            "properties": {
+              "site": {
+                "$ref": "#/$defs/dnsLabel"
+              },
+              "deploy": {
+                "type": "string",
+                "pattern": "^[0-9]{14}-[0-9a-f]{7,40}$"
+              },
+              "against": {
+                "type": "string",
+                "pattern": "^(live|[0-9]{14}-[0-9a-f]{7,40})$"
+              }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "docs-preview"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        "then": {
+          "required": [
+            "preview"
+          ],
+          "not": {
+            "required": [
+              "blob"
+            ]
+          }
+        },
+        "else": {
+          "required": [
+            "blob"
+          ],
+          "not": {
+            "required": [
+              "preview"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "intentID": {
+      "type": "string",
+      "pattern": "^[0-9]{4,}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$"
+    },
+    "dnsLabel": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63
+    },
+    "pinnedPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "digest"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  }
+}

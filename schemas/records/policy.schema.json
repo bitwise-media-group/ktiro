@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/records/policy.schema.json",
+  "title": "ktiro policy.md frontmatter",
+  "description": "The tenant's rules for every intent, at the root of its intents repository. The controller reads it on every git sync. Gates cite its skip rules by id (decision.policy: <gate>/<rule>) and copy into their evidence the values the rule read, so a decided gate keeps its reason when the policy later changes. Pull order is not configurable: criticality, then value, then importance, then age. Conversation retention is not here: it provisions a locked bucket, so it is a Tenant setting (ADR 0008).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "tenant",
+    "valueMetric",
+    "wip",
+    "mergeLane",
+    "bugReserve",
+    "gates",
+    "alwaysPerson",
+    "interruptions"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "ktiro.bitwisemedia.uk/v1alpha1"
+    },
+    "kind": {
+      "const": "Policy"
+    },
+    "tenant": {
+      "$ref": "#/$defs/dnsLabel",
+      "description": "The Tenant's spec.slug."
+    },
+    "valueMetric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "unit",
+        "definition",
+        "source"
+      ],
+      "description": "Exactly one value metric, used for prioritisation: every intent's value.amount is in its unit. State honestly what is measured and what is estimated.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the number comes from, and which part is an estimate."
+        }
+      }
+    },
+    "wip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defining",
+        "planning",
+        "engineering",
+        "technical",
+        "business",
+        "operate"
+      ],
+      "description": "The most intents in flight (not queued, not fast-path) in each phase.",
+      "properties": {
+        "defining": {
+          "$ref": "#/$defs/limit"
+        },
+        "planning": {
+          "$ref": "#/$defs/limit"
+        },
+        "engineering": {
+          "$ref": "#/$defs/limit"
+        },
+        "technical": {
+          "$ref": "#/$defs/limit"
+        },
+        "business": {
+          "$ref": "#/$defs/limit"
+        },
+        "operate": {
+          "$ref": "#/$defs/limit"
+        }
+      }
+    },
+    "mergeLane": {
+      "$ref": "#/$defs/limit",
+      "description": "How many intents merge at once, across every repository they touch."
+    },
+    "bugReserve": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.5,
+      "description": "The share of in-flight slots kept for bugs, so features never starve them."
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent-accepted",
+        "plan-approved",
+        "ready-for-review",
+        "technically-sound",
+        "results-accepted",
+        "outcome-confirmed"
+      ],
+      "description": "Every gate, with its named skip rules. An empty list means a person decides every time.",
+      "properties": {
+        "intent-accepted": {
+          "$ref": "#/$defs/gate"
+        },
+        "plan-approved": {
+          "$ref": "#/$defs/gate"
+        },
+        "ready-for-review": {
+          "$ref": "#/$defs/gate"
+        },
+        "technically-sound": {
+          "$ref": "#/$defs/gate"
+        },
+        "results-accepted": {
+          "$ref": "#/$defs/gate"
+        },
+        "outcome-confirmed": {
+          "$ref": "#/$defs/gate"
+        }
+      }
+    },
+    "alwaysPerson": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Changes a person always decides, whatever any skip rule says.",
+      "items": {
+        "enum": [
+          "net-new-adr",
+          "adr-change",
+          "breaking-change"
+        ]
+      }
+    },
+    "interruptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reassignAfter"
+      ],
+      "properties": {
+        "reassignAfter": {
+          "type": "string",
+          "pattern": "^P(\\d+D(T(\\d+H(\\d+M)?|\\d+M))?|T(\\d+H(\\d+M)?|\\d+M))$",
+          "description": "ISO 8601 duration (days, hours, minutes) after which an unanswered interruption, or an open gate, moves to the next suitable person; it keeps cycling until someone answers."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "dnsLabel": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+      "maxLength": 63
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "skip"
+      ],
+      "properties": {
+        "skip": {
+          "type": "array",
+          "description": "Named rules, any one of which lets the gate be skipped. Rule ids are unique within the gate (checked by `ktiro lint`).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "when"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/dnsLabel"
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "description": "Every condition must hold. A fixed vocabulary, which ktiro computes from the gate's subject; the gate's evidence copies the values read (pSuccess, impact, kind, fastPath, checksPassing, verdictsPass, outcomePassing, flagRemoved).",
+                "properties": {
+                  "pSuccessAtLeast": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "impactAtMost": {
+                    "enum": [
+                      "minimal",
+                      "low",
+                      "moderate",
+                      "high"
+                    ]
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "enum": [
+                        "security",
+                        "data-integrity",
+                        "feature",
+                        "bug"
+                      ]
+                    }
+                  },
+                  "fastPath": {
+                    "type": "boolean"
+                  },
+                  "checksPassing": {
+                    "const": true
+                  },
+                  "verdictsPass": {
+                    "const": true
+                  },
+                  "outcomePassing": {
+                    "const": true
+                  },
+                  "flagRemoved": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

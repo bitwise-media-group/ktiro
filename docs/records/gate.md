@@ -4,14 +4,14 @@ A gate is a planned stop at a phase boundary, and the record of the one decision
 is [`schemas/records/gate.schema.json`](../../schemas/records/gate.schema.json). Gates and interruptions share one
 number sequence per intent.
 
-| Gate                | Boundary                 | Subject (the exact bytes decided on)                              |
-| ------------------- | ------------------------ | ----------------------------------------------------------------- |
-| `intent-accepted`   | defining to planning     | `intent.md`                                                       |
-| `plan-approved`     | planning to engineering  | `plan.md`, one revision                                           |
-| `ready-for-review`  | engineering to technical | the merge set's pull request heads                                |
-| `technically-sound` | technical to business    | `runs/technical.md`: the review, security and outcome verdicts    |
-| `results-accepted`  | business to operate      | `evidence/manifest.yaml`, with the dark-deployed version and flag |
-| `outcome-confirmed` | operate to done          | `runs/operate.md`: the ramp, the burn-in and the value observed   |
+| Gate                | Boundary                 | Subject (the exact bytes decided on)                            |
+| ------------------- | ------------------------ | --------------------------------------------------------------- |
+| `intent-accepted`   | defining to planning     | `intent.md`                                                     |
+| `plan-approved`     | planning to engineering  | `plan.md`, one revision                                         |
+| `ready-for-review`  | engineering to technical | the merge set's pull request heads                              |
+| `technically-sound` | technical to business    | `runs/technical.md`: the review, security and outcome verdicts  |
+| `results-accepted`  | business to operate      | `evidence.yaml`, which pins the dark deployment reviewed        |
+| `outcome-confirmed` | operate to done          | `runs/operate.md`: the ramp, the burn-in and the value observed |
 
 ## Examples
 
