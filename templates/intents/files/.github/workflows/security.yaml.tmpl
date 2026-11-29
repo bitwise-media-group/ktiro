@@ -1,0 +1,35 @@
+# Copyright {{ with index .License "Year" }}{{ . }} {{ end }}{{ .License.Holder }}
+# SPDX-License-Identifier: {{ .License.Spdx }}
+
+# Security analysis: a thin caller for the org's reusable security workflow. It runs
+# CodeQL over the repository's GitHub Actions workflows (build-free; it holds no
+# code), on every push and pull request plus a weekly scheduled run so newly
+# published queries reach already-merged code.
+#
+# The reusable workflow is pinned to a full commit SHA (tag in the comment) so a
+# moved tag can never change what runs; Renovate keeps the pin fresh.
+name: Security Analysis
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    schedule:
+        - cron: "41 19 * * 4"
+
+# ceiling for the reusable workflow's analyze job
+permissions:
+    # upload analysis results to code scanning
+    security-events: write
+    # fetch internal or private CodeQL packs
+    packages: read
+    # only required for workflows in private repositories
+    actions: read
+    # check out the repository
+    contents: read
+
+jobs:
+    analyze:
+        uses: {{ .Tenant.Org }}/github-workflows/.github/workflows/security.yaml@{{ .Workflows.Sha }} # {{ .Workflows.Ref }}
+        with:
+            languages: actions
