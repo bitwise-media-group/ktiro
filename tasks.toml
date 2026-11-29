@@ -83,6 +83,23 @@ description = "build the patchy.yaml entries without publishing (patchy build --
 dir = "{{config_root}}"
 run = 'VERSION="${VERSION:-0.0.0}" GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse HEAD)}" patchy build --all --dry-run'
 
+# Overrides the archetype's go-fmt and go-lint to add go fix, which applies
+# the pinned Go's modernize analyzers (errors.AsType, rangeint, slices and
+# strings helpers, embedded-field literals, and so on: `go tool fix help`
+# lists them). They are the same analyzers gopls offers as quick fixes, so the
+# gate and the editor agree. fmt applies them; lint fails while any is
+# outstanding (go fix -diff exits non-zero on a non-empty diff).
+[go-fmt]
+hide = true
+dir = "{{cwd}}"
+run = ["go fmt ./...", "go fix ./...", "golangci-lint run --fix"]
+
+[go-lint]
+hide = true
+dir = "{{cwd}}"
+env = { TOOLCHAIN_GOOS = "{{vars.goos}}" }
+run = ["go fix -diff ./...", "{{config_root}}/.mise/archetypes/go/scripts/lint.sh"]
+
 # Redefines the archetype's lint: its checks plus the UI type check.
 [lint]
 description = "all check-mode static analysis (go, ui, prose, license, containers, shell, workflows)"

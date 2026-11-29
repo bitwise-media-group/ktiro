@@ -68,7 +68,7 @@ func wantInvalid(t *testing.T, what string, err error, cause string) {
 // validTenant is a Tenant the schema accepts; each case mutates one field.
 func validTenant(name string) *ktirov1.Tenant {
 	return &ktirov1.Tenant{
-		ObjectMeta: metav1.ObjectMeta{Name: name},
+		Name: name,
 		Spec: ktirov1.TenantSpec{
 			Slug:        name,
 			DisplayName: "Acme Ltd",
