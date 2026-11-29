@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/bitwise-media-group/ktiro/compare/template-intents--v0.1.0...template-intents--v0.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **release:** publish signed ktiro binaries and install them in intents repositories ([cb95a28](https://github.com/bitwise-media-group/ktiro/commit/cb95a2848a2b59ef6dd512afdecb33091d9e6d05))
+
 ## 0.1.0 (2026-11-29)
 
 

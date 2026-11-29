@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/bitwise-media-group/ktiro/compare/template-workflows-github-actions--v0.1.0...template-workflows-github-actions--v0.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **release:** tag template releases with the org's -- separator ([220ffbe](https://github.com/bitwise-media-group/ktiro/commit/220ffbe280a493babb71802adf46c17d944a035a))
+
 ## 0.1.0 (2026-11-29)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.1](https://github.com/bitwise-media-group/ktiro/compare/v0.1.0...v0.1.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **release:** notarize every release and publish a Homebrew cask ([f40eb8a](https://github.com/bitwise-media-group/ktiro/commit/f40eb8a6ae387d4bf0feced23fcfc093c8bf42f3))
+* **release:** publish signed ktiro binaries and install them in intents repositories ([cb95a28](https://github.com/bitwise-media-group/ktiro/commit/cb95a2848a2b59ef6dd512afdecb33091d9e6d05))
+* **release:** tag template releases with the org's -- separator ([220ffbe](https://github.com/bitwise-media-group/ktiro/commit/220ffbe280a493babb71802adf46c17d944a035a))
+
 ## 0.1.0 (2026-11-29)
 
 

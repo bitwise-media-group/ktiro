@@ -34,7 +34,7 @@ kind: Template
 metadata:
   name: toolchain
   description: A tenant's toolchain repository, the mise task library its repositories mount at .mise/.
-  version: 0.1.0 # x-release-please-version
+  version: 0.1.1 # x-release-please-version
 baseline:
   git: https://github.com/bitwise-media-group/toolchain
   ref: v4.2.0
