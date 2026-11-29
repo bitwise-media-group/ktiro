@@ -21,7 +21,7 @@ import (
 // compiledSchemas are the record schemas, compiled once from the files
 // embedded from schemas/records.
 type compiledSchemas struct {
-	intent, plan, interruption, gate *jsonschema.Schema
+	intent, plan, interruption, gate, run, policy, deployment, evidence *jsonschema.Schema
 	// defined is intent.schema.json#/$defs/defined: the fields an intent
 	// must carry once it is defined.
 	defined *jsonschema.Schema
@@ -33,6 +33,10 @@ var rawSchemas = map[string][]byte{
 	schemas.PlanURL:         schemas.Plan,
 	schemas.InterruptionURL: schemas.Interruption,
 	schemas.GateURL:         schemas.Gate,
+	schemas.RunURL:          schemas.Run,
+	schemas.PolicyURL:       schemas.Policy,
+	schemas.DeploymentURL:   schemas.Deployment,
+	schemas.EvidenceURL:     schemas.Evidence,
 }
 
 var recordSchemas = sync.OnceValues(func() (*compiledSchemas, error) {
@@ -61,6 +65,18 @@ var recordSchemas = sync.OnceValues(func() (*compiledSchemas, error) {
 		return nil, err
 	}
 	if s.gate, err = c.Compile(schemas.GateURL); err != nil {
+		return nil, err
+	}
+	if s.run, err = c.Compile(schemas.RunURL); err != nil {
+		return nil, err
+	}
+	if s.policy, err = c.Compile(schemas.PolicyURL); err != nil {
+		return nil, err
+	}
+	if s.deployment, err = c.Compile(schemas.DeploymentURL); err != nil {
+		return nil, err
+	}
+	if s.evidence, err = c.Compile(schemas.EvidenceURL); err != nil {
 		return nil, err
 	}
 	if s.defined, err = c.Compile(schemas.IntentURL + "#/$defs/defined"); err != nil {
@@ -127,9 +143,9 @@ func report(c *collector, f *frontmatter, e *jsonschema.ValidationError) {
 		for _, cause := range e.Causes {
 			alts = append(alts, strings.Join(leafMessages(cause, len(loc)), ", "))
 		}
-		c.errorf(f.line(loc...), "%s: must satisfy one of: %s", nameOf(loc), strings.Join(alts, "; or "))
+		c.errorf(f.line(loc...), "%s: must satisfy one of: %s", nameOf(f, loc), strings.Join(alts, "; or "))
 	case *kind.Not:
-		c.errorf(f.line(loc...), "%s: %s", nameOf(loc), notMessage(e.SchemaURL))
+		c.errorf(f.line(loc...), "%s: %s", nameOf(f, loc), notMessage(e.SchemaURL))
 	case *kind.AdditionalProperties:
 		for _, p := range k.Properties {
 			c.errorf(f.line(at(p)...), "%s: unknown field", fieldPath(at(p)))
@@ -138,8 +154,16 @@ func report(c *collector, f *frontmatter, e *jsonschema.ValidationError) {
 		for _, p := range k.Missing {
 			c.errorf(f.line(loc...), "%s: required field is missing", fieldPath(at(p)))
 		}
+	case *kind.PropertyNames:
+		// The record schemas use propertyNames only to keep each run phase
+		// to its own blocks.
+		msg := "not allowed here"
+		if phase, ok := field(f.value, "phase").(string); ok && len(loc) == 0 {
+			msg = "not allowed in a " + phase + " run, whose blocks are its phase's own"
+		}
+		c.errorf(f.line(at(k.Property)...), "%s: %s", fieldPath(at(k.Property)), msg)
 	default:
-		c.errorf(f.line(loc...), "%s: %s", nameOf(loc), kindMessage(k))
+		c.errorf(f.line(loc...), "%s: %s", nameOf(f, loc), kindMessage(k))
 	}
 }
 
@@ -179,12 +203,13 @@ func withPath(loc []string, msg string) string {
 	return msg
 }
 
-// nameOf is the field path of loc, or "frontmatter" for the root.
-func nameOf(loc []string) string {
+// nameOf is the field path of loc, or what f calls the whole document
+// for the root.
+func nameOf(f *frontmatter, loc []string) string {
 	if p := fieldPath(loc); p != "" {
 		return p
 	}
-	return "frontmatter"
+	return f.name
 }
 
 // notMessage explains a failed "not" keyword. The record schemas use "not"

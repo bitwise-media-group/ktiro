@@ -1,0 +1,32 @@
+intents/0001-runs/runs/business.md:15: error: evidence.path: the business run pins intents/0001-runs/evidence.yaml, not intents/0001-runs/evidence/manifest.yaml
+intents/0001-runs/runs/business.md:16: error: deployment.path: intents/0001-runs/deployments/002-staging.yaml is a ramp deployment, but the business run pins a dark one
+intents/0001-runs/runs/defining.md:4: error: intent: 0002, but the directory is intent 0001
+intents/0001-runs/runs/defining.md:5: error: phase: planning, but the file is runs/defining.md
+intents/0001-runs/runs/defining.md:19: warning: produced.digest: intents/0001-runs/plan.md has changed since the run produced it (now sha256:edf5546c4ebbe6c1d9b33c14f0113009ace6ef04d4a6a8e5a5d5a06771300810)
+intents/0001-runs/runs/defining.md:22: error: the H1 must equal the phase's run title "Planning run"
+intents/0001-runs/runs/engineering.md:16: error: sessions[0].archive: archive://bitwise-media-group/0009/sessions/ses_01/ is not under this intent (archive://<tenant>/0001/sessions/<id>/)
+intents/0001-runs/runs/engineering.md:17: error: slices: an engineering run reports every plan slice, and S2 is missing
+intents/0001-runs/runs/engineering.md:19: error: slices[1].id: plan.md has no slice S7
+intents/0001-runs/runs/operate.md:17: error: outcome: the operate run grades every criterion, and O2 is not graded
+intents/0001-runs/runs/operate.md:19: error: flagRemoval.intent: there is no intent 0404
+intents/0001-runs/runs/operate.md:21: warning: deployments[0].digest: intents/0001-runs/deployments/002-staging.yaml has changed since it was pinned (now sha256:329d948aa50d5fd2a4075b5e65c949cc169f7194768c494bfa7671b981ff560c)
+intents/0001-runs/runs/operate.md:22: error: deployments[1].path: intents/0001-runs/deployments/001-production.yaml is a dark deployment, but the operate run pins a ramp or rollback one
+intents/0001-runs/runs/operate.md:22: error: deployments[1]: intents/0001-runs/deployments/001-production.yaml is out of order: deployments are listed by ascending number
+intents/0001-runs/runs/operate.md:23: error: deployments[2].path: intents/0001-runs/deployments/009-nowhere.yaml is not one of this intent's deployments
+intents/0001-runs/runs/operate.md:26: error: missing required section ## Summary
+intents/0001-runs/runs/planning.md:18: error: produced.path: the planning run produces intents/0001-runs/plan.md, not intents/0001-runs/intent.md
+intents/0001-runs/runs/review.md: error: runs/ holds only <phase>.md reports, one of defining, planning, engineering, technical, business, operate
+intents/0001-runs/runs/technical.md:19: error: outcome: the technical run grades every criterion, and O2 is not graded
+intents/0001-runs/runs/technical.md:21: error: outcome[1].id: intent.md has no outcome O9
+intents/0001-runs/runs/technical.md:23: error: adrProposals[0].interruption: hil/ has no interruption 001
+intents/0002-no-plan/runs/engineering.md:15: warning: slices: the intent has no plan.md to check them against
+intents/0003-run-schema/runs/business.md:17: error: produced: not allowed in a business run, whose blocks are its phase's own
+intents/0003-run-schema/runs/engineering.md:16: error: slices[0].deviation: required field is missing
+intents/0003-run-schema/runs/operate.md:1: error: deployments: required field is missing
+intents/0003-run-schema/runs/operate.md:1: error: outcome: required field is missing
+intents/0003-run-schema/runs/operate.md:15: error: exposure.steps[1]: maximum: got 150, want 100
+intents/0003-run-schema/runs/planning.md:1: error: produced: required field is missing
+intents/0003-run-schema/runs/technical.md:1: error: reason: required field is missing
+intents/0003-run-schema/runs/technical.md:15: error: verdicts.security: required field is missing
+intents/0003-run-schema/runs/technical.md:18: error: outcome[0].status: value must be one of 'passing', 'failing', 'pending'
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

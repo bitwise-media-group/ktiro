@@ -20,3 +20,4 @@ intents/0004-plan/plan.md:20: error: mergeOrder[1]: bitwise-media-group/unknown 
 intents/0004-plan/plan.md:24: error: the H1 must be "Plan: Plan", repeating the intent's title
 intents/0006-stale-single/plan.md:6: warning: intentDigest: the plan is stale: intent.md has changed since it was planned (now sha256:7ed7f4f0e0e766bcee5679a1391587ccc2db2ac651aa8abd627c61918819ac3b)
 intents/0006-stale-single/plan.md:8: warning: targets: 2 repositories but no mergeOrder: the merge lane needs their order
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

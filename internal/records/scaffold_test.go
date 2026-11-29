@@ -4,6 +4,7 @@
 package records
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -98,8 +99,8 @@ repositories:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ds.HasErrors() || len(ds) != 1 || ds[0].Message != "## Request is empty" {
-		t.Errorf("Lint(stub) = %v, want only the empty-Request warning", ds)
+	if ds.HasErrors() || !slices.ContainsFunc(ds, func(d Diagnostic) bool { return d.Message == "## Request is empty" }) {
+		t.Errorf("Lint(stub) = %v, want no errors and the empty-Request warning", ds)
 	}
 }
 

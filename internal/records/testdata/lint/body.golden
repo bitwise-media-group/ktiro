@@ -21,3 +21,4 @@ intents/0015-plan-body/hil/002-gate.md:15: error: the H1 must equal the gate's n
 intents/0015-plan-body/plan.md:15: error: missing required section ## Risks
 intents/0015-plan-body/plan.md:15: error: the H1 must be "Plan: Plan body", repeating the intent's title
 intents/0015-plan-body/plan.md:21: error: ## Approach is out of order: the sections are ## Approach, ## Risks, ## Alternatives (optional), in that order
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

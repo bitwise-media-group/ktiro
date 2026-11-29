@@ -21,9 +21,22 @@ const (
 
 // repoTree writes path -> content into a new temporary directory, with
 // template_test.go's writeTree, and returns the directory.
+// goodPolicy is a minimal valid policy.md: a real intents repository always has one, and without it lint warns.
+const goodPolicy = "---\napiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Policy\ntenant: test\n" +
+	"valueMetric: { name: Hours, unit: h, definition: Hours saved., source: Estimated. }\n" +
+	"wip: { defining: 1, planning: 1, engineering: 1, technical: 1, business: 1, operate: 1 }\n" +
+	"mergeLane: 1\nbugReserve: 0\ngates:\n" +
+	"  intent-accepted: { skip: [] }\n  plan-approved: { skip: [] }\n  ready-for-review: { skip: [] }\n" +
+	"  technically-sound: { skip: [] }\n  results-accepted: { skip: [] }\n  outcome-confirmed: { skip: [] }\n" +
+	"alwaysPerson: []\ninterruptions: { reassignAfter: PT24H }\n---\n\n# Policy\n\nNo skips.\n"
+
+// repoTree writes files into a fresh intents repository, adding goodPolicy as policy.md unless files names one.
 func repoTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 	dir := t.TempDir()
+	if _, ok := files["policy.md"]; !ok {
+		files["policy.md"] = goodPolicy
+	}
 	writeTree(t, dir, files)
 	return dir
 }

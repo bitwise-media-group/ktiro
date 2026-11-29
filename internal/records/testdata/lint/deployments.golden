@@ -1,0 +1,29 @@
+intents/0001-deploys/deployments/002-production.yaml: error: number 002 is also used by intents/0001-deploys/deployments/002-canary.yaml: deployment numbers are unique
+intents/0001-deploys/deployments/002-production.yaml:3: error: intent: 0002, but the directory is intent 0001
+intents/0001-deploys/deployments/002-production.yaml:4: error: number: 3, but the file name says 002
+intents/0001-deploys/deployments/002-production.yaml:5: error: environment: staging, but the file name says production
+intents/0001-deploys/deployments/002-production.yaml:15: warning: flag.name: other-flag, but plan.md rolls out behind deploys-flag
+intents/0001-deploys/deployments/004-production.yaml:7: error: rollsBack: 7 is not an earlier deployment than 4
+intents/0001-deploys/deployments/005-production.yaml:7: error: rollsBack: 5 is not an earlier deployment than 5
+intents/0001-deploys/deployments/006-production.yaml:1: error: record: rollsBack must not be set
+intents/0001-deploys/deployments/006-production.yaml:15: error: artifacts[0].signature: must satisfy one of: needs issuer, key must not be set; or identity and issuer must not be set
+intents/0001-deploys/deployments/notes.txt: error: deployments/ holds only NNN-<environment>.yaml deployment records
+intents/0001-deploys/evidence.yaml:3: error: intent: 0002, but the directory is intent 0001
+intents/0001-deploys/evidence.yaml:4: warning: deployment.digest: intents/0001-deploys/deployments/001-production.yaml has changed since it was pinned (now sha256:0a8c9c0895d020e75c0d988dcf2badbf0892d4747d264754b57c9133f8513635)
+intents/0001-deploys/evidence.yaml:11: error: items[0].covers[1]: intent.md has no outcome O9
+intents/0001-deploys/evidence.yaml:12: error: items[0].before: E1 names the item itself
+intents/0001-deploys/evidence.yaml:14: error: items[0].blob.uri: its digest sha256:1111111111111111111111111111111111111111111111111111111111111111 is not blob.digest sha256:2222222222222222222222222222222222222222222222222222222222222222
+intents/0001-deploys/evidence.yaml:15: error: items[1].id: E1 is already the id of items[0]
+intents/0001-deploys/evidence.yaml:21: error: items[1].before: there is no item E7
+intents/0002-elsewhere/evidence.yaml:4: error: deployment.path: intents/0001-deploys/deployments/001-production.yaml is not one of this intent's deployments (intents/0002-elsewhere/deployments/NNN-<environment>.yaml)
+intents/0002-elsewhere/evidence.yaml:6: error: items[0].covers[0]: intent.md has no outcome O1
+intents/0002-elsewhere/evidence/manifest.yaml: error: evidence/ is no longer used: evidence is recorded in evidence.yaml, and its blobs live outside git
+intents/0003-fenced/evidence.yaml:1: error: deployment: required field is missing
+intents/0003-fenced/evidence.yaml:1: error: intent: required field is missing
+intents/0003-fenced/evidence.yaml:1: error: items: required field is missing
+intents/0004-evidence-schema/evidence.yaml:12: error: items[0].captured.by.agent: value must be 'evidence'
+intents/0004-evidence-schema/evidence.yaml:12: error: items[0].captured.script: required field is missing
+intents/0004-evidence-schema/evidence.yaml:14: error: items[1].preview: required field is missing
+intents/0004-evidence-schema/evidence.yaml:14: error: items[1]: blob must not be set
+intents/0004-evidence-schema/evidence.yaml:27: error: items[2].captured: script must not be set
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

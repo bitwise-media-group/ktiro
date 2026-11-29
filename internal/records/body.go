@@ -19,6 +19,9 @@ type bodySpec struct {
 	h1Want string
 	// sections are the allowed H2s, in order.
 	sections []section
+	// freeProse allows text right under the H1 and any H2s, in any order:
+	// a body nothing reads.
+	freeProse bool
 }
 
 // section is one allowed H2.
@@ -232,7 +235,7 @@ func (w *bodyWalk) content(n int) {
 	case w.before:
 		w.c.errorf(n, "the body must open with the H1 %s", w.spec.h1Want)
 		w.before = false // report once
-	case !w.opened && w.h1 != nil:
+	case !w.opened && w.h1 != nil && !w.spec.freeProse:
 		w.c.errorf(n, "text between the H1 and the first section: put it in a section")
 		w.opened = true // report once
 	default:
@@ -263,6 +266,10 @@ func (w *bodyWalk) heading2(h *heading) {
 	}
 	w.closeSection()
 	w.opened = true
+	if w.spec.freeProse {
+		w.open = h
+		return
+	}
 	idx := slices.IndexFunc(w.spec.sections, func(s section) bool { return s.name == h.text })
 	switch {
 	case idx < 0:

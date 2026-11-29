@@ -182,7 +182,7 @@ func TestParseErrors(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"unknown kind", "---\nkind: Policy\n---\n", "f.md:2: error: kind: unknown record kind \"Policy\""},
+		{"unknown kind", "---\nkind: Manifest\n---\n", "f.md:2: error: kind: unknown record kind \"Manifest\""},
 		{"no kind", "---\na: 1\n---\n", "f.md:1: error: kind: unknown record kind \"\""},
 		{"not a mapping", "---\n[1, 2]\n---\n", "f.md:1: error: kind: unknown record kind"},
 		{"NaN", "---\nkind: Intent\nx: .nan\n---\n", "f.md:2: error: frontmatter: NaN is not a JSON number"},
@@ -269,8 +269,8 @@ func TestEmbeddedSchemaIDs(t *testing.T) {
 			t.Errorf("$id = %s, want %s", doc.ID, url)
 		}
 	}
-	if len(rawSchemas) != 4 || rawSchemas[schemas.GateURL] == nil {
-		t.Errorf("rawSchemas = %d schemas, want intent, plan, interruption and gate", len(rawSchemas))
+	if len(rawSchemas) != 8 || rawSchemas[schemas.EvidenceURL] == nil {
+		t.Errorf("rawSchemas = %d schemas, want all eight record kinds", len(rawSchemas))
 	}
 	if _, err := recordSchemas(); err != nil {
 		t.Fatal(err)
@@ -281,7 +281,10 @@ func TestEmbeddedSchemaIDs(t *testing.T) {
 // panic. Whenever a record parses, its Render must parse to the same record
 // and render again to the same bytes.
 func FuzzParse(f *testing.F) {
-	for _, file := range []string{"lint/valid.txtar", "lint/schema.txtar", "lint/body.txtar", "render/input.txtar"} {
+	for _, file := range []string{
+		"lint/valid.txtar", "lint/schema.txtar", "lint/body.txtar", "lint/runs.txtar", "lint/policy.txtar",
+		"lint/deployments.txtar", "render/input.txtar",
+	} {
 		for _, a := range readArchive(f, filepath.Join("testdata", file)) {
 			f.Add([]byte(a.data))
 		}

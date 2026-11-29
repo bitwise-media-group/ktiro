@@ -1,6 +1,56 @@
 A valid intents repository: a defined intent with its plan, interruptions,
-gates (two with archived conversations), runs and evidence, a minimal undefined intent, and a superseded one.
-Lint reports nothing.
+gates (two with archived conversations), a run report for every phase, two deployments and their evidence.yaml, a minimal undefined intent, and a superseded one.
+The policy.md is docs/records/policy.md's example, and gate 003's skip
+satisfies its plan-approved/low-impact rule. Lint reports nothing.
+-- policy.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Policy
+tenant: bitwise-media-group
+valueMetric:
+  name: Engineering hours saved
+  unit: h
+  definition: >-
+    Estimated hours an engineer would spend delivering the intent by hand, minus the person-hours ktiro actually
+    consumed delivering it (answering interruptions, deciding gates, reviewing).
+  source: >-
+    The hand-built estimate is the definer's, made at definition and calibrated against comparable work; it is not
+    measured. Person-hours consumed are measured by ktiro.
+wip: { defining: 4, planning: 3, engineering: 4, technical: 3, business: 3, operate: 3 }
+mergeLane: 1
+bugReserve: 0.2
+gates:
+  intent-accepted:
+    skip: []
+  plan-approved:
+    skip:
+      - id: low-impact
+        when: { pSuccessAtLeast: 0.9, impactAtMost: low }
+  ready-for-review:
+    skip:
+      - id: checks-green
+        when: { checksPassing: true }
+  technically-sound:
+    skip:
+      - id: clean-review
+        when: { verdictsPass: true, impactAtMost: low }
+  results-accepted:
+    skip:
+      - id: no-functional-change
+        when: { fastPath: true }
+  outcome-confirmed:
+    skip:
+      - id: all-passing
+        when: { outcomePassing: true, flagRemoved: true }
+alwaysPerson: [net-new-adr, adr-change, breaking-change]
+interruptions:
+  reassignAfter: PT24H
+---
+
+# Policy
+
+Every intent definition is accepted by a person while ktiro is dogfooding itself. The value metric is a per-intent
+estimate, not an annual rate: most intents are one-off work.
 -- intents/README.md --
 One directory per intent.
 -- intents/.gitkeep --
@@ -211,11 +261,286 @@ summary: Both pull requests are green.
 ## Summary
 
 Open: no decision yet.
+-- intents/0001-export-invoices/runs/defining.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: defining
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+produced:
+  repo: bitwise-media-group/ktiro-intents
+  commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+  path: intents/0001-export-invoices/intent.md
+  digest: @digest(intents/0001-export-invoices/intent.md)
+---
+
+# Defining run
+
+## Summary
+
+What the approver needs.
+-- intents/0001-export-invoices/runs/planning.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: planning
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+produced:
+  repo: bitwise-media-group/ktiro-intents
+  commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+  path: intents/0001-export-invoices/plan.md
+  digest: @digest(intents/0001-export-invoices/plan.md)
+---
+
+# Planning run
+
+## Summary
+
+What the approver needs.
 -- intents/0001-export-invoices/runs/engineering.md --
-Run reports are not validated until their schema is approved.
--- intents/0001-export-invoices/evidence/manifest.yaml --
-blobs: []
--- intents/0001-export-invoices/evidence/sha256-0000 --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: engineering
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+sessions:
+  - { archive: "archive://bitwise-media-group/0001/sessions/ses_01/", digest: "sha256:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd" }
+slices:
+  - id: S1
+    status: done
+    pullRequests:
+      - { repo: bitwise-media-group/ktiro, number: 12, head: 1c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7 }
+  - id: S2
+    status: split
+    deviation: Split the button from the toast; same repo, same covers.
+    pullRequests:
+      - { repo: bitwise-media-group/ktiro-ui, number: 7, head: 2c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7 }
+---
+
+# Engineering run
+
+## Summary
+
+What the approver needs.
+-- intents/0001-export-invoices/runs/technical.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: technical
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+verdicts:
+  review: { verdict: pass, summary: Small change., findings: [] }
+  security:
+    verdict: concern
+    summary: One low finding.
+    findings:
+      - { severity: low, text: Archive size is not capped., at: "bitwise-media-group/ktiro@7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7:internal/export/zip.go:88" }
+outcome:
+  - { id: O1, status: pending, evidence: canary }
+  - { id: O2, status: passing, evidence: TestZipEntriesSortByInvoiceDate }
+adrs:
+  - { adr: "bitwise-media-group/ktiro:docs/adr/0004-postgresql-runtime-state-minimal-crds.md", result: pass }
+adrProposals:
+  - title: Export jobs run on the job queue
+    scope: product
+    context: Exports can be large.
+    decision: Run them as queued jobs.
+    status: agreed
+    interruption: 2
+---
+
+# Technical run
+
+## Summary
+
+What the approver needs.
+-- intents/0001-export-invoices/runs/business.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: business
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+evidence:
+  path: intents/0001-export-invoices/evidence.yaml
+  digest: @digest(intents/0001-export-invoices/evidence.yaml)
+deployment:
+  path: intents/0001-export-invoices/deployments/001-production.yaml
+  digest: @digest(intents/0001-export-invoices/deployments/001-production.yaml)
+---
+
+# Business run
+
+## Summary
+
+What the approver needs.
+-- intents/0001-export-invoices/runs/operate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: operate
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+exposure: { steps: [1, 10, 50, 100], finalPercent: 100, burnInHours: 72, status: complete }
+metrics:
+  - { name: p95 export time, unit: s, canary: 12.5, control: 0, better: down, threshold: "< 30", ok: true }
+outcome:
+  - { id: O1, status: passing, evidence: canary }
+  - { id: O2, status: passing, evidence: TestZipEntriesSortByInvoiceDate }
+valueObserved: 38000
+flagRemoval: { intent: "0002" }
+deployments:
+  - { path: intents/0001-export-invoices/deployments/002-production.yaml, digest: "@digest(intents/0001-export-invoices/deployments/002-production.yaml)" }
+---
+
+# Operate run
+
+## Summary
+
+What the approver needs.
+-- intents/0001-export-invoices/deployments/001-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 1
+environment: production
+strategy: dark
+target: { provider: gke, cluster: patchy-app, region: europe-west2, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://europe-west2-docker.pkg.dev/example/platform/images/ktiro
+    tag: 0.2.0
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature:
+      identity: https://github.com/bitwise-media-group/ktiro/.github/workflows/release.yaml@refs/heads/main
+      issuer: https://token.actions.githubusercontent.com
+      bundle: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      verifiedBy: [kyverno, ktiro]
+flag: { name: invoice-zip-export, exposure: reviewers-only }
+canary: { status: promoted, steps: [10, 50, 100] }
+-- intents/0001-export-invoices/deployments/002-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 2
+environment: production
+strategy: ramp
+target: { provider: gke, cluster: patchy-app, region: europe-west2, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://europe-west2-docker.pkg.dev/example/platform/images/ktiro
+    tag: 0.2.0
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature:
+      identity: https://github.com/bitwise-media-group/ktiro/.github/workflows/release.yaml@refs/heads/main
+      issuer: https://token.actions.githubusercontent.com
+      bundle: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+      verifiedBy: [kyverno, ktiro]
+flag: { name: invoice-zip-export, exposure: ramping }
+canary: { status: promoted, steps: [10, 50, 100] }
+-- intents/0001-export-invoices/deployments/.gitkeep --
+-- intents/0001-export-invoices/evidence.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Evidence
+intent: "0001"
+deployment:
+  path: intents/0001-export-invoices/deployments/001-production.yaml
+  digest: @digest(intents/0001-export-invoices/deployments/001-production.yaml)
+items:
+  - id: E1
+    kind: video
+    title: Year-end export
+    caption: Choose a range, request the ZIP, open it.
+    surface: portal
+    covers: [O1, O2]
+    blob:
+      uri: evidence://bitwise-media-group/sha256:9999999999999999999999999999999999999999999999999999999999999999
+      digest: sha256:9999999999999999999999999999999999999999999999999999999999999999
+      mediaType: video/webm
+      bytes: 4821933
+    captured: { by: { agent: evidence }, viewport: 1440x900, theme: light, method: browser }
+  - id: E2
+    kind: screenshot
+    title: Before
+    caption: The invoices page before the change.
+    surface: portal
+    covers: [O1]
+    before: E3
+    blob: { uri: "evidence://bitwise-media-group/sha256:8888888888888888888888888888888888888888888888888888888888888888", digest: "sha256:8888888888888888888888888888888888888888888888888888888888888888", mediaType: image/png, bytes: 1024 }
+  - id: E3
+    kind: screenshot
+    title: After
+    caption: The invoices page with the export button.
+    surface: portal
+    covers: [O1]
+    captured:
+      by: { agent: evidence }
+      method: visual-test
+      script: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c, path: ui/e2e/invoices.spec.ts }
+    blob: { uri: "evidence://bitwise-media-group/sha256:7777777777777777777777777777777777777777777777777777777777777777", digest: "sha256:7777777777777777777777777777777777777777777777777777777777777777", mediaType: image/png, bytes: 2048 }
+  - id: E4
+    kind: docs-preview
+    title: Export guide
+    caption: The new section.
+    surface: docs
+    covers: [O1]
+    preview: { site: ktiro, deploy: 20261129101500-3e1a9c0, against: live }
 -- intents/0002-minimal/intent.md --
 ---
 apiVersion: ktiro.bitwisemedia.uk/v1alpha1

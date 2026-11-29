@@ -12,7 +12,9 @@ import (
 // TestLintGolden lints each testdata/lint/<case>.txtar repository and
 // compares the diagnostics with testdata/lint/<case>.golden.
 func TestLintGolden(t *testing.T) {
-	for _, name := range []string{"valid", "schema", "body", "cross", "hil", "defined", "layout"} {
+	for _, name := range []string{
+		"valid", "schema", "body", "cross", "hil", "defined", "layout", "runs", "policy", "policy-placeholder", "deployments",
+	} {
 		t.Run(name, func(t *testing.T) {
 			base := filepath.Join("testdata", "lint", name)
 			fsys := archiveFS(t, readArchive(t, base+".txtar"))

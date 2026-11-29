@@ -1,0 +1,274 @@
+deployments/ and evidence.yaml: file names, numbering, rollbacks, the plan's
+flag, schema classes, and evidence pinning a deployment, covering outcomes and
+naming its before shots.
+-- intents/0001-deploys/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: deploys
+title: Deploys
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: One., check: tests }
+---
+
+# Deploys
+
+## Request
+
+Text.
+-- intents/0001-deploys/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0001"
+revision: 1
+intentDigest: @digest(intents/0001-deploys/intent.md)
+author: { agent: planner }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: 3e1a9c0 }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: One, turns: 1, covers: [O1] }
+rollout: { flag: deploys-flag }
+assessment: { pSuccess: 0.9, impact: low, reason: Fine. }
+---
+
+# Plan: Deploys
+
+## Approach
+
+Text.
+
+## Risks
+
+Text.
+-- intents/0001-deploys/deployments/001-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 1
+environment: production
+strategy: dark
+target: { provider: eks, cluster: apps, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://registry.example/ktiro
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature: { key: "awskms://alias/release", bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [ktiro] }
+flag: { name: deploys-flag, exposure: reviewers-only }
+canary: { status: promoted }
+-- intents/0001-deploys/deployments/002-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0002"
+number: 3
+environment: staging
+strategy: ramp
+target: { provider: eks, cluster: apps, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://registry.example/ktiro
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature: { key: "awskms://alias/release", bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [ktiro] }
+flag: { name: other-flag, exposure: ramping }
+canary: { status: promoted }
+-- intents/0001-deploys/deployments/002-canary.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 2
+environment: canary
+strategy: ramp
+target: { provider: eks, cluster: apps, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://registry.example/ktiro
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature: { key: "awskms://alias/release", bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [ktiro] }
+flag: { name: deploys-flag, exposure: ramping }
+canary: { status: promoted }
+-- intents/0001-deploys/deployments/004-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 4
+environment: production
+strategy: rollback
+rollsBack: 7
+target: { provider: eks, cluster: apps, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://registry.example/ktiro
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature: { key: "awskms://alias/release", bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [ktiro] }
+flag: { name: deploys-flag, exposure: reviewers-only }
+canary: { status: promoted }
+-- intents/0001-deploys/deployments/005-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 5
+environment: production
+strategy: rollback
+rollsBack: 5
+target: { provider: eks, cluster: apps, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://registry.example/ktiro
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature: { key: "awskms://alias/release", bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [ktiro] }
+flag: { name: deploys-flag, exposure: reviewers-only }
+canary: { status: promoted }
+-- intents/0001-deploys/deployments/006-production.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Deployment
+intent: "0001"
+number: 6
+environment: production
+strategy: ramp
+rollsBack: 1
+target: { provider: eks, cluster: apps, namespace: ktiro }
+artifacts:
+  - name: ktiro-server
+    kind: image
+    ref: oci://registry.example/ktiro
+    digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }
+    signature: { identity: someone, key: "awskms://alias/release", bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [ktiro] }
+canary: { status: promoted }
+-- intents/0001-deploys/deployments/notes.txt --
+Not a deployment.
+-- intents/0001-deploys/evidence.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Evidence
+intent: "0002"
+deployment: { path: intents/0001-deploys/deployments/001-production.yaml, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+items:
+  - id: E1
+    kind: screenshot
+    title: One
+    caption: One.
+    surface: portal
+    covers: [O1, O9]
+    before: E1
+    captured: { by: { agent: evidence }, method: browser }
+    blob: { uri: "evidence://t/sha256:1111111111111111111111111111111111111111111111111111111111111111", digest: "sha256:2222222222222222222222222222222222222222222222222222222222222222", mediaType: image/png, bytes: 1 }
+  - id: E1
+    kind: screenshot
+    title: Again
+    caption: Again.
+    surface: portal
+    covers: [O1]
+    before: E7
+    blob: { uri: "evidence://t/sha256:3333333333333333333333333333333333333333333333333333333333333333", digest: "sha256:3333333333333333333333333333333333333333333333333333333333333333", mediaType: image/png, bytes: 1 }
+-- intents/0004-evidence-schema/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0004"
+slug: evidence-schema
+title: Evidence schema
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Evidence schema
+
+## Request
+
+Text.
+-- intents/0004-evidence-schema/evidence.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Evidence
+intent: "0004"
+deployment: { path: intents/0004-evidence-schema/deployments/001-production.yaml, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+items:
+  - id: E1
+    kind: screenshot
+    title: Captured by the wrong agent, as a visual test with no script
+    caption: One.
+    surface: portal
+    covers: [O1]
+    captured: { by: { agent: operations }, method: visual-test }
+    blob: { uri: "evidence://t/sha256:1111111111111111111111111111111111111111111111111111111111111111", digest: "sha256:1111111111111111111111111111111111111111111111111111111111111111", mediaType: image/png, bytes: 1 }
+  - id: E2
+    kind: docs-preview
+    title: A preview with a blob
+    caption: Docs.
+    surface: docs
+    covers: [O1]
+    blob: { uri: "evidence://t/sha256:4444444444444444444444444444444444444444444444444444444444444444", digest: "sha256:4444444444444444444444444444444444444444444444444444444444444444", mediaType: image/png, bytes: 1 }
+  - id: E3
+    kind: log
+    title: A browser capture with a script
+    caption: Log.
+    surface: api
+    covers: [O1]
+    captured:
+      by: { agent: evidence }
+      method: browser
+      script: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c, path: x.ts }
+    blob: { uri: "evidence://t/sha256:5555555555555555555555555555555555555555555555555555555555555555", digest: "sha256:5555555555555555555555555555555555555555555555555555555555555555", mediaType: text/plain, bytes: 1 }
+-- intents/0002-elsewhere/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: elsewhere
+title: Elsewhere
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Elsewhere
+
+## Request
+
+Text.
+-- intents/0002-elsewhere/evidence.yaml --
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Evidence
+intent: "0002"
+deployment: { path: intents/0001-deploys/deployments/001-production.yaml, digest: "@digest(intents/0001-deploys/deployments/001-production.yaml)" }
+items:
+  - { id: E1, kind: log, title: Log, caption: Log., surface: api, covers: [O1], blob: { uri: "evidence://t/sha256:5555555555555555555555555555555555555555555555555555555555555555", digest: "sha256:5555555555555555555555555555555555555555555555555555555555555555", mediaType: text/plain, bytes: 1 } }
+-- intents/0002-elsewhere/evidence/manifest.yaml --
+blobs: []
+-- intents/0003-fenced/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0003"
+slug: fenced
+title: Fenced
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Fenced
+
+## Request
+
+Text.
+-- intents/0003-fenced/evidence.yaml --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Evidence
+---

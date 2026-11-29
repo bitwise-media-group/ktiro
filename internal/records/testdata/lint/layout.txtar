@@ -1,4 +1,6 @@
-Repository layout: unknown files warn; a malformed intent directory errors.
+Repository layout: unknown files warn; a malformed intent directory, anything
+in runs/ but <phase>.md, anything in deployments/ but NNN-<environment>.yaml,
+and anything under the retired evidence/, error.
 -- intents/README.md --
 Allowed.
 -- intents/notes.txt --
@@ -31,6 +33,8 @@ Not NNN-interruption.md.
 -- intents/0001-layout/hil/.gitkeep --
 -- intents/0001-layout/runs/Engineering.txt --
 Not <phase>.md.
--- intents/0001-layout/runs/defining.md --
-Fine.
+-- intents/0001-layout/runs/notes/a.md --
+A directory under runs/ is an error too.
 -- intents/0001-layout/evidence/anything/goes.bin --
+-- intents/0001-layout/deployments/001-Production.yaml --
+Bad environment name.

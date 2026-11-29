@@ -1,8 +1,12 @@
+intents/0001-layout/deployments/001-Production.yaml: error: deployments/ holds only NNN-<environment>.yaml deployment records
+intents/0001-layout/evidence/anything/goes.bin: error: evidence/ is no longer used: evidence is recorded in evidence.yaml, and its blobs live outside git
 intents/0001-layout/hil/question.md: warning: unknown file: hil/ holds NNN-interruption.md and NNN-gate.md
-intents/0001-layout/notes.md: warning: unknown file: an intent holds intent.md, plan.md, hil/, runs/ and evidence/
-intents/0001-layout/runs/Engineering.txt: warning: unknown file: runs/ holds <phase>.md reports
-intents/0001-layout/scratch: warning: unknown directory: an intent holds intent.md, plan.md, hil/, runs/ and evidence/
+intents/0001-layout/notes.md: warning: unknown file: an intent holds intent.md, plan.md, evidence.yaml, hil/, runs/ and deployments/
+intents/0001-layout/runs/Engineering.txt: error: runs/ holds only <phase>.md reports, one of defining, planning, engineering, technical, business, operate
+intents/0001-layout/runs/notes: error: runs/ holds only <phase>.md reports, one of defining, planning, engineering, technical, business, operate
+intents/0001-layout/scratch: warning: unknown directory: an intent holds intent.md, plan.md, evidence.yaml, hil/, runs/ and deployments/
 intents/no-id: error: missing intent.md
 intents/no-id: error: the directory name must be <id>-<slug>, e.g. 0001-export-invoices
-intents/no-id/README.md: warning: unknown file: an intent holds intent.md, plan.md, hil/, runs/ and evidence/
+intents/no-id/README.md: warning: unknown file: an intent holds intent.md, plan.md, evidence.yaml, hil/, runs/ and deployments/
 intents/notes.txt: warning: unknown file: intents/ holds only <id>-<slug> directories
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

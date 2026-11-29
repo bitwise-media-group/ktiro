@@ -149,7 +149,7 @@ gate: results-accepted
 subject:
   - repo: bitwise-media-group/ktiro-intents
     commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
-    path: intents/0001-hil/evidence/manifest.yaml
+    path: intents/0001-hil/evidence.yaml
     digest: sha256:3333333333333333333333333333333333333333333333333333333333333333
 summary: The manifest is not in the working tree, so its digest is not compared.
 ---
@@ -160,7 +160,32 @@ summary: The manifest is not in the working tree, so its digest is not compared.
 
 Text.
 -- intents/0001-hil/runs/technical.md --
-Verdicts.
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Run
+intent: "0001"
+phase: technical
+attempt: 1
+agent: orchestrator
+result: succeeded
+usage:
+  turns: 40
+  tokens: { input: 120000, output: 9000 }
+  costUsd: 1.25
+  interruptions: 0
+  hoursBlocked: 0
+verdicts:
+  review: { verdict: pass, summary: Fine., findings: [] }
+  security: { verdict: pass, summary: Fine., findings: [] }
+outcome:
+  - { id: O1, status: passing }
+---
+
+# Technical run
+
+## Summary
+
+What the approver needs.
 -- intents/0002-no-plan/intent.md --
 ---
 apiVersion: ktiro.bitwisemedia.uk/v1alpha1

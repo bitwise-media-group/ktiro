@@ -24,6 +24,9 @@ type frontmatter struct {
 	// value is the frontmatter as plain JSON values, which the schema
 	// validates and the typed structs are decoded from.
 	value any
+	// name is what messages call the whole document: "frontmatter", or
+	// "record" for a pure YAML record.
+	name string
 }
 
 // fileLine converts a frontmatter-relative line to a file line.
@@ -37,7 +40,14 @@ func (f *frontmatter) fileLine(n int) int {
 // decodeFrontmatter parses the frontmatter bytes, reporting YAML errors on
 // c. It returns nil when the YAML does not parse.
 func decodeFrontmatter(c *collector, front []byte) *frontmatter {
-	f := &frontmatter{offset: 1}
+	return decodeYAML(c, front, 1, "frontmatter")
+}
+
+// decodeYAML parses one YAML document whose first line is file line
+// offset+1, reporting YAML errors on c under name. It returns nil when the
+// YAML does not parse.
+func decodeYAML(c *collector, front []byte, offset int, name string) *frontmatter {
+	f := &frontmatter{offset: offset, name: name}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(front, &doc); err != nil {
 		f.yamlError(c, err)
@@ -55,7 +65,7 @@ func decodeFrontmatter(c *collector, front []byte) *frontmatter {
 	}
 	n, err := normalize(v)
 	if err != nil {
-		c.errorf(f.fileLine(f.root.Line), "frontmatter: %v", err)
+		c.errorf(f.fileLine(f.root.Line), "%s: %v", f.name, err)
 		return nil
 	}
 	f.value = n
@@ -69,12 +79,12 @@ func (f *frontmatter) yamlError(c *collector, err error) {
 	switch {
 	case errors.As(err, &les):
 		for _, e := range les.Errors {
-			c.errorf(f.fileLine(e.Mark.Line), "frontmatter: %s", e.Message)
+			c.errorf(f.fileLine(e.Mark.Line), "%s: %s", f.name, e.Message)
 		}
 	case errors.As(err, &le):
-		c.errorf(f.fileLine(le.Mark.Line), "frontmatter: %s", le.Message)
+		c.errorf(f.fileLine(le.Mark.Line), "%s: %s", f.name, le.Message)
 	default:
-		c.errorf(1, "frontmatter: %v", err)
+		c.errorf(1, "%s: %v", f.name, err)
 	}
 }
 

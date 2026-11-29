@@ -18,3 +18,4 @@ intents/0004-planned/intent.md:1: error: sizing: required field is missing (plan
 intents/0004-planned/intent.md:1: error: value: required field is missing (plan.md exists, so the intent must be defined)
 intents/0004-planned/plan.md:9: error: targets[0].repo: bitwise-media-group/ktiro is not one of the intent's repositories
 intents/0004-planned/plan.md:11: error: slices[0].covers[0]: intent.md has no outcome O1
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

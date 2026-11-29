@@ -11,7 +11,7 @@ intents/0001-hil/hil/001-interruption.md:18: error: answer.choices[1]: "Nope" is
 intents/0001-hil/hil/001-interruption.md:19: error: answer.other: free text is not accepted: allowOther is false
 intents/0001-hil/hil/003-gate.md:8: error: subject[0].pullRequest: required: ready-for-review pins pull request heads
 intents/0001-hil/hil/003-gate.md:10: error: subject[0].path: ready-for-review pins pull request heads, not files
-intents/0001-hil/hil/004-gate.md:11: warning: subject[0].digest: intents/0001-hil/runs/technical.md has changed since the gate pinned it (now sha256:531e68d887d13453ff679209f308e5d9ee8d8ea6c59073d4d522af2484b9873d)
+intents/0001-hil/hil/004-gate.md:11: warning: subject[0].digest: intents/0001-hil/runs/technical.md has changed since the gate pinned it (now sha256:cf0b74a836f58d46494da1ad8b827c288adac85d8e55fcb1ef8a1cc882f4d95d)
 intents/0001-hil/hil/004-gate.md:12: error: subject[1].path: required: technically-sound pins runs/technical.md
 intents/0001-hil/hil/004-gate.md:14: error: subject[1].pullRequest: only ready-for-review pins pull requests
 intents/0002-no-plan/hil/001-interruption.md:7: warning: askedBy.slice: S1, but the intent has no plan.md
@@ -19,3 +19,4 @@ intents/0002-no-plan/hil/002-interruption.md:14: error: conversation: only a res
 intents/0002-no-plan/hil/003-gate.md:13: error: conversation: only a resolved record points at its archived conversation, and this one has no decision
 intents/0002-no-plan/hil/004-gate.md:14: error: conversation.archive: archive://bitwise-media-group/0001/hil/003/ is not this record's archive (archive://<tenant>/0002/hil/004/)
 intents/0002-no-plan/hil/005-interruption.md:15: error: conversation.archive: 's3://bucket/0002/hil/005' does not match pattern '^archive://[a-z0-9]([-a-z0-9]*[a-z0-9])?/[0-9]{4,}/hil/[0-9]{3,}/$'
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

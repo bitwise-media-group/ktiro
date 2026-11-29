@@ -17,7 +17,8 @@ import (
 )
 
 // Render writes rec in canonical form: "---", the frontmatter, "---", then
-// the body byte for byte.
+// the body byte for byte; or, for a pure YAML record ([*Deployment],
+// [*Evidence]), the YAML alone.
 //
 // The canonical frontmatter has its keys in schema order (the structs'
 // field order), block style throughout with two-space indentation and
@@ -40,6 +41,9 @@ func Render(rec Record) ([]byte, error) {
 		yaml.WithQuotePreference(yaml.QuoteDouble), yaml.WithUnicode(true))
 	if err != nil {
 		return nil, fmt.Errorf("render %s: %w", rec.RecordKind(), err)
+	}
+	if _, ok := rec.(interface{ pureYAML() }); ok {
+		return front, nil
 	}
 	var b bytes.Buffer
 	b.WriteString(fence + "\n")

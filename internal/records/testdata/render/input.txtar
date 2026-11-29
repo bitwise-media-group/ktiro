@@ -114,3 +114,89 @@ conversation: { archive: "archive://bitwise-media-group/0128/hil/004/", digest: 
 ## Summary
 
 Text.
+-- runs/operate.md --
+---
+kind: Run
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+intent: "0128"
+phase: operate
+attempt: 3
+agent: orchestrator
+result: succeeded
+usage: { turns: 12, tokens: { input: 1.2e5, output: 900, cacheRead: 40000 }, costUsd: 0.5, interruptions: 1, hoursBlocked: 2.25 }
+sessions: []
+exposure: { steps: [1, 12.5, 100], finalPercent: 100, burnInHours: 72, status: complete }
+metrics:
+  - { name: p95 export time, unit: s, canary: 12.5, control: 14, better: down, threshold: "< 30", ok: true }
+outcome:
+  - { id: O1, status: passing, evidence: canary }
+valueObserved: -1.5
+flagRemoval: { intent: "0131" }
+deployments: [{ digest: "sha256:5555555555555555555555555555555555555555555555555555555555555555", path: intents/0128-invoice-zip-export/deployments/002-production.yaml }]
+---
+
+# Operate run
+
+## Summary
+
+Done.
+
+## Notes
+
+Ramp held.
+-- policy.md --
+---
+kind: Policy
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+tenant: bitwise-media-group
+valueMetric:
+  name: Engineering hours saved
+  unit: h
+  definition: >-
+    Estimated hours by hand,
+    minus the person-hours ktiro consumed.
+  source: Estimated by the definer.
+wip: { operate: 3, defining: 4, planning: 3, engineering: 4, technical: 3, business: 3 }
+mergeLane: 1
+bugReserve: 2e-1
+gates:
+  outcome-confirmed: { skip: [{ id: all-passing, when: { flagRemoved: true, outcomePassing: true } }] }
+  intent-accepted: { skip: [] }
+  results-accepted: { skip: [{ id: no-functional-change, when: { fastPath: true } }] }
+  plan-approved:
+    skip:
+      - { id: low-impact, when: { impactAtMost: low, pSuccessAtLeast: 0.9, kinds: [bug, feature] } }
+  technically-sound: { skip: [] }
+  ready-for-review: { skip: [{ id: checks-green, when: { checksPassing: true } }] }
+alwaysPerson: [net-new-adr]
+interruptions: { reassignAfter: PT24H }
+---
+
+# Policy
+
+Free prose.
+
+## Why
+
+Because.
+-- deployments/001-production.yaml --
+# A comment Render drops, and keys out of order.
+kind: Deployment
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+number: 1
+intent: "0128"
+environment: production
+strategy: dark
+target: { namespace: ktiro, provider: gke, cluster: patchy-app }
+artifacts:
+  - { name: ktiro-server, kind: image, ref: "oci://europe-west2-docker.pkg.dev/example/ktiro", digest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", source: { repo: bitwise-media-group/ktiro, commit: 3e1a9c0d4b5e6f708192a3b4c5d6e7f8091a2b3c }, signature: { issuer: "https://token.actions.githubusercontent.com", identity: release, bundle: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", verifiedBy: [kyverno, ktiro] } }
+flag: { name: invoice-zip-export, exposure: "off" }
+canary: { status: promoted, steps: [10, 50, 100], analysis: "p95 +1.2%, errors flat" }
+-- evidence.yaml --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Evidence
+intent: "0128"
+deployment: { digest: "sha256:4444444444444444444444444444444444444444444444444444444444444444", path: intents/0128-invoice-zip-export/deployments/001-production.yaml }
+items:
+  - { id: E1, kind: video, title: Export, caption: "Choose: a range.", surface: portal, covers: [O1], blob: { uri: "evidence://bitwise-media-group/sha256:9999999999999999999999999999999999999999999999999999999999999999", digest: "sha256:9999999999999999999999999999999999999999999999999999999999999999", mediaType: video/webm, bytes: 4821933 }, captured: { method: computer-use, by: { agent: evidence }, viewport: 1440x900 } }

@@ -1,0 +1,215 @@
+policy.md: unique skip rule ids per gate, the body (an H1 Policy, then free
+prose), and auto-skipped gates checked against the rule they cite: a missing rule
+warns; missing or extra evidence keys, and values the rule would not allow, error.
+-- policy.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Policy
+tenant: bitwise-media-group
+valueMetric: { name: Hours saved, unit: h, definition: Hours saved., source: Estimated. }
+wip: { defining: 1, planning: 1, engineering: 1, technical: 1, business: 1, operate: 1 }
+mergeLane: 1
+bugReserve: 0.2
+gates:
+  intent-accepted:
+    skip:
+      - id: fast
+        when: { fastPath: true, kinds: [bug, feature] }
+      - id: fast
+        when: { fastPath: false }
+  plan-approved:
+    skip:
+      - id: low-impact
+        when: { pSuccessAtLeast: 0.9, impactAtMost: low }
+  ready-for-review:
+    skip: []
+  technically-sound:
+    skip:
+      - id: clean
+        when: { verdictsPass: true }
+  results-accepted:
+    skip: []
+  outcome-confirmed:
+    skip: []
+alwaysPerson: []
+interruptions: { reassignAfter: P1DT12H }
+---
+
+# Policies
+
+Prose under the H1 is fine. <!-- a hidden note is not -->
+
+## Anything
+
+Any section is allowed.
+
+## Another
+
+In any order.
+-- intents/0001-skips/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: skips
+title: Skips
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: One., check: tests }
+---
+
+# Skips
+
+## Request
+
+Text.
+-- intents/0001-skips/hil/001-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 1
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-skips/intent.md
+    digest: @digest(intents/0001-skips/intent.md)
+summary: Skipped.
+decision:
+  result: auto-skipped
+  policy: intent-accepted/gone
+  evidence: { fastPath: true }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0001-skips/hil/002-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 2
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-skips/intent.md
+    digest: @digest(intents/0001-skips/intent.md)
+summary: Skipped.
+decision:
+  result: auto-skipped
+  policy: intent-accepted/fast
+  evidence: { fastPath: false, kind: security, extra: 1 }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0001-skips/hil/003-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 3
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-skips/plan.md
+    digest: @digest(intents/0001-skips/intent.md)
+summary: Skipped.
+decision:
+  result: auto-skipped
+  policy: plan-approved/low-impact
+  evidence: { pSuccess: 0.5, impact: high }
+---
+
+# Plan approved
+
+## Summary
+
+Text.
+-- intents/0001-skips/hil/004-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 4
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-skips/plan.md
+    digest: @digest(intents/0001-skips/intent.md)
+summary: Skipped.
+decision:
+  result: auto-skipped
+  policy: plan-approved/low-impact
+  evidence: { pSuccess: high, impact: huge }
+---
+
+# Plan approved
+
+## Summary
+
+Text.
+-- intents/0001-skips/hil/005-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 5
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-skips/plan.md
+    digest: @digest(intents/0001-skips/intent.md)
+summary: Skipped.
+decision:
+  result: auto-skipped
+  policy: plan-approved/low-impact
+  evidence: { pSuccess: 1, impact: minimal }
+---
+
+# Plan approved
+
+## Summary
+
+Text.
+-- intents/0001-skips/hil/006-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 6
+gate: technically-sound
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-skips/runs/technical.md
+    digest: @digest(intents/0001-skips/intent.md)
+summary: Skipped.
+decision:
+  result: auto-skipped
+  policy: technically-sound/clean
+  evidence: { impact: low }
+---
+
+# Technically sound
+
+## Summary
+
+Text.

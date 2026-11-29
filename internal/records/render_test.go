@@ -112,6 +112,22 @@ func withoutSource(r Record) Record {
 		c := *v
 		c.src = nil
 		return &c
+	case *Run:
+		c := *v
+		c.src = nil
+		return &c
+	case *Policy:
+		c := *v
+		c.src = nil
+		return &c
+	case *Deployment:
+		c := *v
+		c.src = nil
+		return &c
+	case *Evidence:
+		c := *v
+		c.src = nil
+		return &c
 	}
 	return r
 }

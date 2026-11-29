@@ -46,7 +46,7 @@ var gateSubjectFiles = map[string]string{
 	GateIntentAccepted:   IntentFile,
 	GatePlanApproved:     PlanFile,
 	GateTechnicallySound: RunsDir + "/technical.md",
-	GateResultsAccepted:  EvidenceDir + "/manifest.yaml",
+	GateResultsAccepted:  EvidenceFile,
 	GateOutcomeConfirmed: RunsDir + "/operate.md",
 }
 

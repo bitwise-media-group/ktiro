@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -26,8 +27,10 @@ const (
 	HILDir = "hil"
 	// RunsDir holds an intent's run reports, one per phase.
 	RunsDir = "runs"
-	// EvidenceDir holds an intent's evidence manifest and blobs.
-	EvidenceDir = "evidence"
+	// DeploymentsDir holds an intent's deployments/NNN-<environment>.yaml.
+	DeploymentsDir = "deployments"
+	// legacyEvidenceDir is the evidence/ directory evidence.yaml replaced.
+	legacyEvidenceDir = "evidence"
 )
 
 var (
@@ -36,9 +39,8 @@ var (
 	// hilFile is hil/NNN-interruption.md or hil/NNN-gate.md; the two share
 	// one number sequence.
 	hilFile = regexp.MustCompile(`^([0-9]{3,})-(interruption|gate)\.md$`)
-	// runFile is runs/<phase>.md. The runs schema is still in review, so
-	// any kebab-case phase name is accepted for now.
-	runFile = regexp.MustCompile(`^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.md$`)
+	// deploymentFile is deployments/NNN-<environment>.yaml.
+	deploymentFile = regexp.MustCompile(`^([0-9]{3,})-([a-z0-9](?:[-a-z0-9]*[a-z0-9])?)\.yaml$`)
 )
 
 // LintOptions configure [Lint].
@@ -98,8 +100,16 @@ type intentDir struct {
 
 	interruptions []*Interruption
 	gates         []*Gate
+	runs          []*Run
 	// hil maps each NNN to the hil/ files using it.
 	hil map[int][]string
+
+	evidencePath string // "" when there is no evidence.yaml
+	evidence     *Evidence
+	// deploymentFiles maps each well-named deployments/ file to its NNN,
+	// and deployments to its record when it parsed.
+	deploymentFiles map[string]int
+	deployments     map[string]*Deployment
 }
 
 // id is the intent's id: from intent.md when it parsed, else from the
@@ -143,9 +153,32 @@ func Lint(fsys fs.FS, opts LintOptions) (Diagnostics, error) {
 			dirs = append(dirs, d)
 		}
 	}
-	ds = append(ds, crossCheck(dirs)...)
+	policy, pds, err := readPolicy(fsys)
+	if err != nil {
+		return nil, err
+	}
+	ds = append(ds, pds...)
+	ds = append(ds, crossCheck(dirs, policy)...)
 	ds.Sort()
 	return ds, nil
+}
+
+// readPolicy checks the repository's policy.md. A missing policy.md is a
+// warning for now, while the intents template still renders a placeholder;
+// one that is present must be a valid record. It returns the policy when it
+// parsed.
+func readPolicy(fsys fs.FS) (*Policy, Diagnostics, error) {
+	data, err := fs.ReadFile(fsys, PolicyFile)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, Diagnostics{warning(PolicyFile, "no policy.md at the repository root: gates cannot be "+
+			"checked against the tenant's skip rules")}, nil
+	case err != nil:
+		return nil, nil, err
+	}
+	rec, ds := check(PolicyFile, data, KindPolicy)
+	p, _ := rec.(*Policy)
+	return p, ds, nil
 }
 
 // ignorable reports whether a name is one lint skips anywhere: dotfiles
@@ -159,14 +192,15 @@ func warning(p, msg string) Diagnostic {
 // readIntentDir parses the records in one intent directory and runs the
 // checks that need only that directory.
 func readIntentDir(fsys fs.FS, dir string, opts LintOptions) (*intentDir, Diagnostics, error) {
-	d := &intentDir{dir: dir, hil: map[int][]string{}}
+	d := &intentDir{dir: dir, hil: map[int][]string{}, deploymentFiles: map[string]int{},
+		deployments: map[string]*Deployment{}}
 	c := &collector{path: dir}
 	if m := intentDirName.FindStringSubmatch(path.Base(dir)); m != nil {
 		d.nameID = m[1]
 	} else {
 		c.errorf(0, "the directory name must be <id>-<slug>, e.g. 0001-export-invoices")
 	}
-	hilFiles, ds, err := listIntentDir(fsys, d)
+	hilFiles, runFiles, ds, err := listIntentDir(fsys, d)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -213,7 +247,56 @@ func readIntentDir(fsys fs.FS, dir string, opts LintOptions) (*intentDir, Diagno
 			d.plan = rec.(*Plan)
 		}
 	}
+	rds, err := readDelivery(fsys, d, runFiles)
+	if err != nil {
+		return nil, nil, err
+	}
+	ds = append(ds, rds...)
 	return d, append(ds, c.diags...), nil
+}
+
+// readDelivery parses an intent's deployments, evidence.yaml and run
+// reports, and runs the checks between them.
+func readDelivery(fsys fs.FS, d *intentDir, runFiles []string) (Diagnostics, error) {
+	var ds Diagnostics
+	for _, p := range slices.Sorted(maps.Keys(d.deploymentFiles)) {
+		rec, rds, err := checkFile(fsys, p, KindDeployment)
+		if err != nil {
+			return nil, err
+		}
+		ds = append(ds, rds...)
+		if rec != nil {
+			d.deployments[p] = rec.(*Deployment)
+		}
+	}
+	if d.evidencePath != "" {
+		rec, eds, err := checkFile(fsys, d.evidencePath, KindEvidence)
+		if err != nil {
+			return nil, err
+		}
+		ds = append(ds, eds...)
+		if rec != nil {
+			d.evidence = rec.(*Evidence)
+		}
+	}
+	for _, p := range runFiles {
+		rec, rds, err := checkFile(fsys, p, KindRun)
+		if err != nil {
+			return nil, err
+		}
+		ds = append(ds, rds...)
+		if rec != nil {
+			r := rec.(*Run)
+			d.runs = append(d.runs, r)
+			ds = append(ds, checkRunProduced(fsys, d, r)...)
+		}
+	}
+	ds = append(ds, checkDeployments(d)...)
+	ds = append(ds, checkEvidence(fsys, d)...)
+	for _, r := range d.runs {
+		ds = append(ds, checkRunPins(fsys, d, r)...)
+	}
+	return ds, nil
 }
 
 // checkFile reads and checks one record of kind.
@@ -228,15 +311,13 @@ func checkFile(fsys fs.FS, p, kind string) (Record, Diagnostics, error) {
 
 // listIntentDir classifies an intent directory's entries, recording
 // intent.md and plan.md on d, warning about unknown files, and returning
-// the hil/ records to parse.
-func listIntentDir(fsys fs.FS, d *intentDir) ([]string, Diagnostics, error) {
+// the hil/ and runs/ records to parse.
+func listIntentDir(fsys fs.FS, d *intentDir) (hilFiles, runFiles []string, ds Diagnostics, err error) {
 	entries, err := fs.ReadDir(fsys, d.dir)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	const holds = "an intent holds intent.md, plan.md, hil/, runs/ and evidence/"
-	var ds Diagnostics
-	var hilFiles []string
+	const holds = "an intent holds intent.md, plan.md, evidence.yaml, hil/, runs/ and deployments/"
 	for _, e := range entries {
 		p := path.Join(d.dir, e.Name())
 		var wds Diagnostics
@@ -249,20 +330,24 @@ func listIntentDir(fsys fs.FS, d *intentDir) ([]string, Diagnostics, error) {
 		case e.Name() == HILDir && e.IsDir():
 			hilFiles, wds, err = readHIL(fsys, p, d)
 		case e.Name() == RunsDir && e.IsDir():
-			wds, err = readFlat(fsys, p, runFile, "runs/ holds <phase>.md reports")
-		case e.Name() == EvidenceDir && e.IsDir():
-			// The evidence manifest is still in review: anything goes.
+			runFiles, wds, err = readRuns(fsys, p)
+		case e.Name() == EvidenceFile && !e.IsDir():
+			d.evidencePath = p
+		case e.Name() == DeploymentsDir && e.IsDir():
+			wds, err = readDeployments(fsys, p, d)
+		case e.Name() == legacyEvidenceDir && e.IsDir():
+			wds, err = legacyEvidence(fsys, p)
 		case e.IsDir():
 			wds = Diagnostics{warning(p, "unknown directory: "+holds)}
 		default:
 			wds = Diagnostics{warning(p, "unknown file: "+holds)}
 		}
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		ds = append(ds, wds...)
 	}
-	return hilFiles, ds, nil
+	return hilFiles, runFiles, ds, nil
 }
 
 // hilKind is the record kind a hil/ file name says it holds.
@@ -298,19 +383,28 @@ func readHIL(fsys fs.FS, dir string, d *intentDir) ([]string, Diagnostics, error
 	return files, ds, nil
 }
 
-// readFlat warns about anything in dir that is not a file matching want.
-func readFlat(fsys fs.FS, dir string, want *regexp.Regexp, holds string) (Diagnostics, error) {
+// readRuns returns the runs/<phase>.md reports to parse. Anything else in
+// runs/ is an error: one report per phase, named for it.
+func readRuns(fsys fs.FS, dir string) ([]string, Diagnostics, error) {
 	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	var files []string
 	var ds Diagnostics
 	for _, e := range entries {
-		if !ignorable(e.Name()) && (e.IsDir() || !want.MatchString(e.Name())) {
-			ds = append(ds, warning(path.Join(dir, e.Name()), "unknown file: "+holds))
+		p := path.Join(dir, e.Name())
+		phase, isMD := strings.CutSuffix(e.Name(), ".md")
+		switch {
+		case ignorable(e.Name()):
+		case !e.IsDir() && isMD && RunTitle(phase) != "":
+			files = append(files, p)
+		default:
+			ds = append(ds, Diagnostic{Path: p, Severity: SeverityError,
+				Message: "runs/ holds only <phase>.md reports, one of " + strings.Join(Phases, ", ")})
 		}
 	}
-	return ds, nil
+	return files, ds, nil
 }
 
 // definedReason says why an intent must carry its definition-stage fields,
@@ -345,8 +439,10 @@ func checkDefined(in *Intent, reason string) Diagnostics {
 }
 
 // crossCheck runs the rules that span files: unique ids, references to
-// other intents, and each plan and interruption against its intent.
-func crossCheck(dirs []*intentDir) Diagnostics {
+// other intents, each plan, hil/ record and run against its intent, and
+// auto-skipped gates against policy (nil when policy.md is missing or
+// invalid, which skips that check).
+func crossCheck(dirs []*intentDir, policy *Policy) Diagnostics {
 	var ds Diagnostics
 	known := map[string]bool{}
 	byID := map[string][]*intentDir{}
@@ -386,6 +482,16 @@ func crossCheck(dirs []*intentDir) Diagnostics {
 	for _, d := range dirs {
 		ds = append(ds, checkPlanAgainstIntent(d)...)
 		ds = append(ds, checkHIL(d)...)
+		for _, r := range d.runs {
+			ds = append(ds, checkRunAgainstIntent(d, r, known)...)
+		}
+		if policy != nil {
+			for _, g := range d.gates {
+				c := &collector{path: g.src.path}
+				checkGateAgainstPolicy(c, g, policy)
+				ds = append(ds, c.diags...)
+			}
+		}
 	}
 	return ds
 }
@@ -516,4 +622,317 @@ func checkGateSubjects(fsys fs.FS, d *intentDir, g *Gate) Diagnostics {
 		}
 	}
 	return c.diags
+}
+
+// checkRunProduced checks a defining or planning run's produced file: inside
+// this intent's directory it is intent.md or plan.md respectively, and a
+// copy in the working tree whose digest differs is a warning.
+func checkRunProduced(fsys fs.FS, d *intentDir, r *Run) Diagnostics {
+	p := r.Produced
+	if p == nil {
+		return nil
+	}
+	c := &collector{path: r.src.path}
+	if strings.HasPrefix(p.Path, d.dir+"/") {
+		want := map[string]string{PhaseDefining: IntentFile, PhasePlanning: PlanFile}[r.Phase]
+		if want != "" && p.Path != path.Join(d.dir, want) {
+			c.errorf(r.src.line("produced", "path"), "produced.path: the %s run produces %s, not %s", r.Phase,
+				path.Join(d.dir, want), p.Path)
+			return c.diags
+		}
+	}
+	if !fs.ValidPath(p.Path) {
+		return c.diags
+	}
+	if data, err := fs.ReadFile(fsys, p.Path); err == nil {
+		if got := Digest(data); got != p.Digest {
+			c.warnf(r.src.line("produced", "digest"),
+				"produced.digest: %s has changed since the run produced it (now %s)", p.Path, got)
+		}
+	}
+	return c.diags
+}
+
+// checkRunAgainstIntent runs the run rules that need the rest of the
+// repository: the run belongs to this intent and is named for its phase,
+// grades outcomes of intent.md (all of them in technical and operate),
+// reports the plan's slices (all of them in engineering), and names
+// interruptions and intents that exist.
+func checkRunAgainstIntent(d *intentDir, r *Run, known map[string]bool) Diagnostics {
+	c := &collector{path: r.src.path}
+	if id := d.id(); id != "" && r.Intent != id {
+		c.errorf(r.src.line("intent"), "intent: %s, but the directory is intent %s", r.Intent, id)
+	}
+	if file := strings.TrimSuffix(path.Base(r.src.path), ".md"); r.Phase != file {
+		c.errorf(r.src.line("phase"), "phase: %s, but the file is runs/%s.md", r.Phase, file)
+	}
+	checkRunOutcome(c, d, r)
+	checkRunSlices(c, d, r)
+	for n, p := range r.ADRProposals {
+		if p.Interruption != nil && !d.hasInterruption(*p.Interruption) {
+			c.errorf(r.src.line("adrProposals", strconv.Itoa(n), "interruption"),
+				"adrProposals[%d].interruption: hil/ has no interruption %03d", n, *p.Interruption)
+		}
+	}
+	if f := r.FlagRemoval; f != nil && !known[f.Intent] {
+		c.errorf(r.src.line("flagRemoval", "intent"), "flagRemoval.intent: there is no intent %s", f.Intent)
+	}
+	return c.diags
+}
+
+// hasInterruption reports whether hil/ holds an interruption numbered n.
+func (d *intentDir) hasInterruption(n int) bool {
+	return slices.ContainsFunc(d.hil[n], func(p string) bool { return hilKind(p) == KindInterruption })
+}
+
+// checkRunOutcome checks a run's grades against intent.md's rubric. A
+// technical run grades every criterion, and so does operate's final
+// grading: a criterion left ungraded there is never graded, so it is an
+// error too, not a warning.
+func checkRunOutcome(c *collector, d *intentDir, r *Run) {
+	if d.intent == nil || len(r.Outcome) == 0 {
+		return
+	}
+	rubric := map[string]bool{}
+	for _, id := range d.intent.OutcomeIDs() {
+		rubric[id] = true
+	}
+	graded := map[string]bool{}
+	for n, o := range r.Outcome {
+		graded[o.ID] = true
+		if !rubric[o.ID] {
+			c.errorf(r.src.line("outcome", strconv.Itoa(n), "id"), "outcome[%d].id: intent.md has no outcome %s", n, o.ID)
+		}
+	}
+	if r.Phase != PhaseTechnical && r.Phase != PhaseOperate {
+		return
+	}
+	for _, id := range d.intent.OutcomeIDs() {
+		if !graded[id] {
+			c.errorf(r.src.line("outcome"), "outcome: the %s run grades every criterion, and %s is not graded", r.Phase, id)
+		}
+	}
+}
+
+// checkRunSlices checks an engineering run's slices against plan.md.
+func checkRunSlices(c *collector, d *intentDir, r *Run) {
+	if len(r.Slices) == 0 {
+		return
+	}
+	switch {
+	case d.planPath == "":
+		c.warnf(r.src.line("slices"), "slices: the intent has no plan.md to check them against")
+		return
+	case d.plan == nil:
+		return // plan.md does not parse: its own findings say why
+	}
+	planned := map[string]bool{}
+	for _, s := range d.plan.Slices {
+		planned[s.ID] = true
+	}
+	reported := map[string]bool{}
+	for n, s := range r.Slices {
+		reported[s.ID] = true
+		if !planned[s.ID] {
+			c.errorf(r.src.line("slices", strconv.Itoa(n), "id"), "slices[%d].id: plan.md has no slice %s", n, s.ID)
+		}
+	}
+	if r.Phase != PhaseEngineering {
+		return
+	}
+	for _, s := range d.plan.Slices {
+		if !reported[s.ID] {
+			c.errorf(r.src.line("slices"), "slices: an engineering run reports every plan slice, and %s is missing", s.ID)
+			reported[s.ID] = true
+		}
+	}
+}
+
+// readDeployments records deployments/'s NNN-<environment>.yaml files on d.
+// Anything else in deployments/ is an error.
+func readDeployments(fsys fs.FS, dir string, d *intentDir) (Diagnostics, error) {
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return nil, err
+	}
+	var ds Diagnostics
+	for _, e := range entries {
+		p := path.Join(dir, e.Name())
+		m := deploymentFile.FindStringSubmatch(e.Name())
+		switch {
+		case ignorable(e.Name()):
+		case e.IsDir() || m == nil:
+			ds = append(ds, Diagnostic{Path: p, Severity: SeverityError,
+				Message: "deployments/ holds only NNN-<environment>.yaml deployment records"})
+		default:
+			n, _ := strconv.Atoi(m[1])
+			d.deploymentFiles[p] = n
+		}
+	}
+	return ds, nil
+}
+
+// legacyEvidence reports everything under the evidence/ directory that
+// evidence.yaml replaced.
+func legacyEvidence(fsys fs.FS, dir string) (Diagnostics, error) {
+	var ds Diagnostics
+	err := fs.WalkDir(fsys, dir, func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !e.IsDir() {
+			ds = append(ds, Diagnostic{Path: p, Severity: SeverityError, Message: "evidence/ is no longer used: " +
+				"evidence is recorded in evidence.yaml, and its blobs live outside git"})
+		}
+		return nil
+	})
+	if err == nil && len(ds) == 0 {
+		ds = Diagnostics{{Path: dir, Severity: SeverityError,
+			Message: "evidence/ is no longer used: evidence is recorded in evidence.yaml"}}
+	}
+	return ds, err
+}
+
+// checkPinned warns when the working tree's copy of a pinned file no longer
+// has the pinned digest. A file not in the working tree is not compared.
+func checkPinned(fsys fs.FS, c *collector, line int, field, p, digest string) {
+	if !fs.ValidPath(p) {
+		return
+	}
+	data, err := fs.ReadFile(fsys, p)
+	if err != nil {
+		return
+	}
+	if got := Digest(data); got != digest {
+		c.warnf(line, "%s: %s has changed since it was pinned (now %s)", field, p, got)
+	}
+}
+
+// checkDeployments runs the deployments/ rules: each record belongs to
+// this intent and matches its file name, numbers are unique, a rollback
+// reverts an earlier deployment, and the flag is the plan's.
+func checkDeployments(d *intentDir) Diagnostics {
+	var ds Diagnostics
+	byNumber := map[int][]string{}
+	for _, p := range slices.Sorted(maps.Keys(d.deploymentFiles)) {
+		n := d.deploymentFiles[p]
+		byNumber[n] = append(byNumber[n], p)
+	}
+	for n, files := range byNumber {
+		for _, f := range files[1:] {
+			ds = append(ds, Diagnostic{Path: f, Severity: SeverityError,
+				Message: fmt.Sprintf("number %03d is also used by %s: deployment numbers are unique", n, files[0])})
+		}
+	}
+	for _, p := range slices.Sorted(maps.Keys(d.deployments)) {
+		dep := d.deployments[p]
+		c := &collector{path: p}
+		m := deploymentFile.FindStringSubmatch(path.Base(p))
+		if n, _ := strconv.Atoi(m[1]); dep.Number != n {
+			c.errorf(dep.src.line("number"), "number: %d, but the file name says %03d", dep.Number, n)
+		}
+		if dep.Environment != m[2] {
+			c.errorf(dep.src.line("environment"), "environment: %s, but the file name says %s", dep.Environment, m[2])
+		}
+		if id := d.id(); id != "" && dep.Intent != id {
+			c.errorf(dep.src.line("intent"), "intent: %s, but the directory is intent %s", dep.Intent, id)
+		}
+		if rb := dep.RollsBack; rb != nil {
+			switch {
+			case *rb >= dep.Number:
+				c.errorf(dep.src.line("rollsBack"), "rollsBack: %d is not an earlier deployment than %d", *rb, dep.Number)
+			case len(byNumber[*rb]) == 0:
+				c.errorf(dep.src.line("rollsBack"), "rollsBack: this intent has no deployment %03d", *rb)
+			}
+		}
+		if f := dep.Flag; f != nil && d.plan != nil && d.plan.Rollout != nil && f.Name != d.plan.Rollout.Flag {
+			c.warnf(dep.src.line("flag", "name"), "flag.name: %s, but plan.md rolls out behind %s", f.Name,
+				d.plan.Rollout.Flag)
+		}
+		ds = append(ds, c.diags...)
+	}
+	return ds
+}
+
+// checkEvidence runs the evidence.yaml rules that need the rest of the
+// directory: the intent, the outcomes covered, and the pinned deployment.
+func checkEvidence(fsys fs.FS, d *intentDir) Diagnostics {
+	e := d.evidence
+	if e == nil {
+		return nil
+	}
+	c := &collector{path: d.evidencePath}
+	if id := d.id(); id != "" && e.Intent != id {
+		c.errorf(e.src.line("intent"), "intent: %s, but the directory is intent %s", e.Intent, id)
+	}
+	if d.intent != nil {
+		rubric := d.intent.OutcomeIDs()
+		for n, it := range e.Items {
+			for k, id := range it.Covers {
+				if !slices.Contains(rubric, id) {
+					c.errorf(e.src.line("items", strconv.Itoa(n), "covers", strconv.Itoa(k)),
+						"items[%d].covers[%d]: intent.md has no outcome %s", n, k, id)
+				}
+			}
+		}
+	}
+	line := e.src.line("deployment", "path")
+	if _, ok := d.deploymentFiles[e.Deployment.Path]; !ok {
+		c.errorf(line, "deployment.path: %s is not one of this intent's deployments (%s/%s/NNN-<environment>.yaml)",
+			e.Deployment.Path, d.dir, DeploymentsDir)
+	} else {
+		checkPinned(fsys, c, e.src.line("deployment", "digest"), "deployment.digest", e.Deployment.Path,
+			e.Deployment.Digest)
+	}
+	return c.diags
+}
+
+// checkRunPins checks the files a business or operate run pins: a business
+// run's dark deployment and this intent's evidence.yaml, and an operate
+// run's ramp and rollback deployments in ascending order.
+func checkRunPins(fsys fs.FS, d *intentDir, r *Run) Diagnostics {
+	c := &collector{path: r.src.path}
+	if p := r.Deployment; p != nil {
+		checkRunDeployment(fsys, c, d, r, p, []string{"deployment"}, StrategyDark)
+	}
+	if p := r.Evidence; p != nil {
+		if want := path.Join(d.dir, EvidenceFile); p.Path != want {
+			c.errorf(r.src.line("evidence", "path"), "evidence.path: the business run pins %s, not %s", want, p.Path)
+		} else {
+			checkPinned(fsys, c, r.src.line("evidence", "digest"), "evidence.digest", p.Path, p.Digest)
+		}
+	}
+	last := 0
+	for n, p := range r.Deployments {
+		loc := []string{"deployments", strconv.Itoa(n)}
+		if !checkRunDeployment(fsys, c, d, r, &p, loc, StrategyRamp, StrategyRollback) {
+			continue
+		}
+		num := d.deploymentFiles[p.Path]
+		if num <= last {
+			c.errorf(r.src.line(append(loc, "path")...), "deployments[%d]: %s is out of order: deployments are "+
+				"listed by ascending number", n, p.Path)
+		}
+		last = max(last, num)
+	}
+	return c.diags
+}
+
+// checkRunDeployment checks one deployment a run pins: it is one of this
+// intent's, with one of the strategies, and the working-tree copy still has
+// the pinned digest. It reports whether the path is a deployment.
+func checkRunDeployment(fsys fs.FS, c *collector, d *intentDir, r *Run, p *PinnedPath, loc []string,
+	strategies ...string) bool {
+	name := fieldPath(loc)
+	if _, ok := d.deploymentFiles[p.Path]; !ok {
+		c.errorf(r.src.line(append(loc, "path")...), "%s.path: %s is not one of this intent's deployments", name,
+			p.Path)
+		return false
+	}
+	if dep := d.deployments[p.Path]; dep != nil && !slices.Contains(strategies, dep.Strategy) {
+		c.errorf(r.src.line(append(loc, "path")...), "%s.path: %s is a %s deployment, but the %s run pins a %s one",
+			name, p.Path, dep.Strategy, r.Phase, strings.Join(strategies, " or "))
+	}
+	checkPinned(fsys, c, r.src.line(append(loc, "digest")...), name+".digest", p.Path, p.Digest)
+	return true
 }

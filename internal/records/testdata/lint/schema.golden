@@ -35,3 +35,4 @@ intents/0019-hil-schema/hil/002-gate.md:8: error: subject[0]: properties 'digest
 intents/0019-hil-schema/hil/002-gate.md:9: error: subject[0].commit: '7c41e2a' does not match pattern '^[0-9a-f]{40}([0-9a-f]{24})?$'
 intents/0019-hil-schema/hil/002-gate.md:12: error: decision: must satisfy one of: policy and evidence must not be set; or needs evidence, result: value must be 'auto-skipped', by must not be set
 intents/0019-hil-schema/hil/003-gate.md:13: error: decision: must satisfy one of: result: value must be one of 'approved', 'changes-requested'; or needs policy, evidence, by must not be set
+policy.md: warning: no policy.md at the repository root: gates cannot be checked against the tenant's skip rules

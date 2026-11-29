@@ -1,0 +1,13 @@
+intents/0001-skips/hil/001-gate.md:15: warning: decision.policy: intent-accepted/gone is not a rule in policy.md (it may have changed since the gate was decided)
+intents/0001-skips/hil/002-gate.md:16: error: decision.evidence.extra: intent-accepted/fast does not read extra: the evidence copies exactly the values the rule read (kind, fastPath)
+intents/0001-skips/hil/002-gate.md:16: error: decision.evidence.fastPath: false, but the rule needs true, so intent-accepted/fast would not skip this gate
+intents/0001-skips/hil/002-gate.md:16: error: decision.evidence.kind: security is not one of the rule's kinds bug, feature, so intent-accepted/fast would not skip this gate
+intents/0001-skips/hil/003-gate.md:16: error: decision.evidence.impact: high is above the rule's impactAtMost low, so plan-approved/low-impact would not skip this gate
+intents/0001-skips/hil/003-gate.md:16: error: decision.evidence.pSuccess: 0.5 is below the rule's pSuccessAtLeast 0.9, so plan-approved/low-impact would not skip this gate
+intents/0001-skips/hil/004-gate.md:16: error: decision.evidence.impact: want one of minimal, low, moderate, high, so plan-approved/low-impact would not skip this gate
+intents/0001-skips/hil/004-gate.md:16: error: decision.evidence.pSuccess: want a number, so plan-approved/low-impact would not skip this gate
+intents/0001-skips/hil/006-gate.md:16: error: decision.evidence.impact: technically-sound/clean does not read impact: the evidence copies exactly the values the rule read (verdictsPass)
+intents/0001-skips/hil/006-gate.md:16: error: decision.evidence: technically-sound/clean reads verdictsPass, which is missing
+policy.md:14: error: gates.intent-accepted.skip[1].id: fast is already the id of skip[0]
+policy.md:34: error: the H1 must equal the policy's title "Policy"
+policy.md:36: error: an HTML comment: records hold plain, visible text only

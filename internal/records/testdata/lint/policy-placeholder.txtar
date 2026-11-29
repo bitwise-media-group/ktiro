@@ -1,0 +1,6 @@
+A policy.md without frontmatter is an error (a missing one only warns).
+-- policy.md --
+# Policy
+
+Placeholder until the tenant writes its rules.
+-- intents/.gitkeep --
