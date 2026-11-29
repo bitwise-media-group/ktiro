@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/bitwise-media-group/ktiro/schemas/template/template-lock.schema.json",
   "title": "ktiro .ktiro/template.lock",
-  "description": "PROVISIONAL until the M1 schema review (item 9). Records every template rendered into a repository, so an update can re-render the locked version with the same inputs and three-way merge the newer one. Written by ktiro, sorted by name; not edited by hand.",
+  "description": "Records every template rendered into, or adopted by, a repository, so an update can re-render the locked version with the same inputs and three-way merge the newer one, verified against the same signer. Written by ktiro, sorted by name; not edited by hand. Inputs are committed in plain text, so they must never hold secrets: templates take references (Secret names, KMS key URIs), never values. Documented in docs/records/template-lock.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["apiVersion", "kind", "templates"],
@@ -28,12 +28,23 @@
         },
         "source": {
           "type": "string",
-          "minLength": 1,
-          "description": "Where the template came from: dir:<path> or oci://<registry>/templates/<name>."
+          "description": "Where the template came from: dir:<path>, a local directory (which `ktiro lint` warns about), or oci://<registry>/templates/<name>, a signed artifact."
+        },
+        "channel": {
+          "enum": ["edge", "stable"],
+          "description": "oci:// only: the release channel the artifact was resolved through. A plain `ktiro template update` follows it; `--channel` overrides it and records the new one. Absent for an artifact picked by tag or digest."
+        },
+        "trust": {
+          "description": "oci:// only: the signer the artifact was verified against, which ktiro template render, update and adopt always record. Every update verifies the next version against it alone, so an artifact signed by anyone else is refused even if it would verify against other trust; `--accept-new-signer` replaces it. An oci:// entry without one (written through the library rather than the CLI) takes the update's trust flags and records them.",
+          "oneOf": [{ "$ref": "#/$defs/keyless" }, { "$ref": "#/$defs/key" }]
+        },
+        "adopted": {
+          "const": true,
+          "description": "The repository is the template's baseline (bitwise's own toolchain and github-workflows): `ktiro template adopt` found it identical, byte for byte, to a render on every rendered path. An adopted entry is never updated, and `ktiro template diff` repeats the check."
         },
         "inputs": {
           "type": "object",
-          "description": "The inputs the template was rendered with, kept so an update re-renders with them. They hold no personal data."
+          "description": "The inputs the template was rendered with, kept so an update re-renders with them. They hold no personal data and never a secret, only references to one."
         },
         "inputsHash": {
           "$ref": "#/$defs/sha256",
@@ -44,6 +55,36 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 },
           "description": "Paths the last update left in conflict. Present only until they are resolved; remove the list once they are."
+        }
+      },
+      "if": { "not": { "properties": { "source": { "pattern": "^oci://" } } } },
+      "then": { "properties": { "channel": false, "trust": false } }
+    },
+    "keyless": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A keyless signer: the Fulcio certificate's identity and OIDC issuer, each exact or a regexp (unanchored unless it anchors itself, as in cosign).",
+      "properties": {
+        "identity": { "type": "string", "minLength": 1 },
+        "identityRegexp": { "type": "string", "minLength": 1 },
+        "issuer": { "type": "string", "minLength": 1 },
+        "issuerRegexp": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        { "oneOf": [{ "required": ["identity"] }, { "required": ["identityRegexp"] }] },
+        { "oneOf": [{ "required": ["issuer"] }, { "required": ["issuerRegexp"] }] }
+      ]
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key"],
+      "description": "A key signer: a gcpkms:// or awskms:// KMS key URI, or the path of a PEM public key file as given.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "anyOf": [{ "pattern": "^(gcpkms|awskms)://\\S+$" }, { "not": { "pattern": "://" } }]
         }
       }
     },

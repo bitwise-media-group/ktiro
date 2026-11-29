@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/bitwise-media-group/ktiro/schemas/template/template.schema.json",
   "title": "ktiro template.yaml",
-  "description": "PROVISIONAL until the M1 schema review (item 8). The manifest at the root of a template directory, beside files/ (the template's own files) and an optional baseline/ (the baseline tree, vendored by `ktiro template build`). Rendered output is the baseline with `rewrites` applied, overlaid by files/; files under files/ that match `render` go through text/template, everything else is copied byte for byte.",
+  "description": "The manifest at the root of a template directory, beside files/ (the template's own files) and an optional baseline/ (the baseline tree, vendored by `ktiro template build`). A render is the baseline less `baseline.exclude`, with `rewrites` applied, overlaid by files/; files under files/ that match `render` go through text/template, everything else is copied byte for byte. Documented in docs/records/template.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["apiVersion", "kind", "metadata"],
@@ -27,9 +27,9 @@
     },
     "inputs": {
       "type": "object",
-      "required": ["type"],
-      "properties": { "type": { "const": "object" } },
-      "description": "A JSON Schema (draft 2020-12) for the inputs document, for example tenant.org, forge and product. It must describe an object. References to remote schemas are not resolved. Templates see the inputs as `.`, with the first letter of every key upper-cased, so tenant.org is {{ .Tenant.Org }}. Omitted, any object is accepted."
+      "required": ["type", "additionalProperties"],
+      "properties": { "type": { "const": "object" }, "additionalProperties": { "const": false } },
+      "description": "A JSON Schema (draft 2020-12) for the inputs document, for example tenant.org, forge and product. Its root must be closed, `type: object` with `additionalProperties: false`, so an unknown or misspelt input is an error rather than ignored. The inputs are recorded in plain text in the repository's .ktiro/template.lock, so they must never hold secrets: a template takes references (Secret names, KMS key URIs), never values. References to remote schemas are not resolved. Templates see the inputs as `.`, with the first letter of every key upper-cased, so tenant.org is {{ .Tenant.Org }}. Omitted, the template takes no inputs and only an empty inputs document is accepted."
     },
     "baseline": {
       "type": "object",
@@ -38,7 +38,13 @@
       "description": "Where baseline/ is vendored from at build time. Renovate bumps `ref`.",
       "properties": {
         "git": { "type": "string", "pattern": "^https://[^\\s]+$" },
-        "ref": { "type": "string", "minLength": 1, "maxLength": 128 }
+        "ref": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "exclude": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Globs (doublestar: `**` matches any number of directories), relative to the baseline repository's root and matched against each file's path, of baseline files a tenant never receives. `ktiro template build` does not vendor them, so the published artifact does not contain them, and a render skips any that a baseline/ does contain. `<dir>/**` excludes a directory. files/ is not affected.",
+          "items": { "type": "string", "minLength": 1 }
+        }
       }
     },
     "rewrites": {
@@ -57,8 +63,15 @@
     "render": {
       "type": "array",
       "uniqueItems": true,
-      "description": "Glob allowlist, relative to files/, of the files that go through text/template (`**` matches any number of directories). A rendered file loses a .tmpl suffix. Every other file is copied byte for byte.",
+      "default": ["**/*.tmpl"],
+      "description": "Glob allowlist (doublestar: `**` matches any number of directories), relative to files/, of the files that go through text/template. A rendered file loses a .tmpl suffix. Every other file is copied byte for byte. Omitted, it is [\"**/*.tmpl\"]. A `render` that is present replaces that default entirely and is not merged with it, so [] renders nothing.",
       "items": { "type": "string", "minLength": 1 }
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Templates, by metadata.name, that a tenant must already have rendered, each into a repository of its own, before this one. Onboarding enforces it, rendering them first; `ktiro template render` does not, because a render into one repository cannot see the others. Never the template's own name.",
+      "items": { "$ref": "#/$defs/dnsLabel" }
     },
     "buildSystem": {
       "$ref": "#/$defs/dnsLabel",
