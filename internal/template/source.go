@@ -34,6 +34,12 @@ type Origin struct {
 	// Digest is "sha256:<hex>". Empty means the tree digest ([TreeDigest])
 	// of the fetched files; an OCI source sets the artifact's digest.
 	Digest string
+	// Channel is the release channel an OCI source was resolved through,
+	// recorded in the lock; empty otherwise.
+	Channel string
+	// Trust is the signer an OCI source was verified against, recorded in
+	// the lock; nil otherwise.
+	Trust *Trust
 }
 
 // Source supplies a template's tree, rooted at the directory holding

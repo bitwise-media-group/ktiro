@@ -19,8 +19,8 @@
 # SHAs are the upstream placeholders: a caller pins the tenant's own release
 # of this repository, which does not exist until it is rendered and tagged.
 #
-# PROVISIONAL: template.yaml's shape is item 8 of the M1 schema review; this
-# follows schemas/template/template.schema.json as it stands.
+# The schema is schemas/template/template.schema.json, documented in
+# docs/records/template.md.
 #
 # What is rewritten, and what is not:
 #   - <org>/github-workflows: every caller's `uses:` in examples/ (and the
@@ -30,9 +30,10 @@
 # Left alone, because the tenant keeps using what bitwise publishes:
 #   - the ff-merge action the merge workflows pin by SHA;
 #   - the org Renovate preset (renovate.yaml's config-repo default);
-#   - every copyright notice and LICENSE;
-#   - the security/ triage reports, which record findings in the upstream
-#     repository and link to it.
+#   - every copyright notice and LICENSE.
+# Not delivered at all: the security/ triage reports, which record bitwise's
+# findings in the upstream repository. baseline.exclude keeps them out of the
+# vendored baseline, so they are neither in the artifact nor in a render.
 #
 # The engine copies regular files only: upstream's CLAUDE.md symlink is
 # dropped when the baseline is vendored (agents read AGENTS.md directly), and
@@ -48,6 +49,7 @@ buildSystem: github-actions
 baseline:
   git: https://github.com/bitwise-media-group/github-workflows
   ref: v8.5.0
+  exclude: ["security/**"]
 # Each `from` is anchored on its configuration or code context (a YAML key,
 # a space-led `uses:`, a .gitmodules `url =`, a quoted TOML value), never a
 # bare slug: a rewrite that changes a line's length inside wrapped Markdown
@@ -65,7 +67,6 @@ rewrites:
     to: '"https://github.com/{{ .Tenant.Org }}/github-workflows"'
   - from: 'repo_name = "bitwise-media-group/github-workflows"'
     to: 'repo_name = "{{ .Tenant.Org }}/github-workflows"'
-render: ["**/*.tmpl"]
 inputs:
   type: object
   additionalProperties: false

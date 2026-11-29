@@ -53,8 +53,8 @@ func Render(ctx context.Context, src Source, in Inputs) (*Rendering, error) {
 	return &Rendering{Template: t, Files: files, Entry: entry}, nil
 }
 
-// Render validates in and renders the template: the baseline with its
-// rewrites applied, overlaid by files/. The output is sorted by path and
+// Render validates in and renders the template: the baseline less its
+// excluded files, with its rewrites applied, overlaid by files/. The output is sorted by path and
 // depends only on the template and in.
 func (t *Template) Render(ctx context.Context, in Inputs) ([]File, error) {
 	if err := t.ValidateInputs(in); err != nil {
@@ -71,6 +71,9 @@ func (t *Template) Render(ctx context.Context, in Inputs) ([]File, error) {
 			return nil, err
 		}
 		for _, f := range t.baseline {
+			if t.Manifest.Baseline.Excludes(f.Path) {
+				continue
+			}
 			if !isBinary(f.Data) && rw != nil {
 				f.Data = []byte(rw.Replace(string(f.Data)))
 			}
@@ -137,6 +140,8 @@ func (t *Template) lockEntry(in Inputs) (LockEntry, error) {
 		Version:    t.Origin.Version,
 		Digest:     t.Origin.Digest,
 		Source:     t.Origin.Source,
+		Channel:    t.Origin.Channel,
+		Trust:      t.Origin.Trust,
 		Inputs:     in,
 		InputsHash: hash,
 	}, nil

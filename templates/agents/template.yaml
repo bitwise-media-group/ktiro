@@ -3,20 +3,24 @@
 #
 # The agents template: a tenant's ktiro-agents repository, holding the kagent
 # resources for ktiro's nine agents, their system prompts and their skills
-# (docs/adr/0003-git-is-the-source-of-truth-for-records.md). PROVISIONAL:
-# template.yaml's shape is item 8 of the M1 schema review; this follows
-# schemas/template/template.schema.json as it stands.
+# (docs/adr/0003-git-is-the-source-of-truth-for-records.md). The schema is
+# schemas/template/template.schema.json, documented in
+# docs/records/template.md.
 #
 # House convention: every file with template syntax ends in .tmpl, and only
-# those render. The prompts and skills are verbatim Markdown, linted in this
-# repository as they are.
+# those render (the default render allowlist, **/*.tmpl). The prompts and
+# skills are verbatim Markdown, linted in this repository as they are.
+#
+# The CI callers pin <org>/github-workflows and .mise/ mounts <org>/toolchain,
+# so a tenant renders those two templates, into their own repositories,
+# first; onboarding orders by requires.
 apiVersion: ktiro.bitwisemedia.uk/v1alpha1
 kind: Template
 metadata:
   name: agents
   description: A tenant's ktiro-agents repository, holding the kagent Agents, AgentTemplates and ModelConfigs, prompts and skills.
   version: 0.0.0 # x-release-please-version
-render: ["**/*.tmpl"]
+requires: [toolchain, workflows-github-actions]
 inputs:
   type: object
   additionalProperties: false

@@ -47,10 +47,10 @@ func TestMergeInputs(t *testing.T) {
 // overrideTemplate is updateTemplate with extra inputs schema properties
 // and a policy.md rendering .ValueMetric when it is required.
 func overrideTemplate(version string, requireValueMetric bool) FSSource {
-	inputs := "inputs: {type: object, required: [org], properties: {org: {type: string}}}"
+	inputs := "inputs: {type: object, additionalProperties: false, required: [org], properties: {org: {type: string}}}"
 	files := map[string]string{"files/greeting.txt.tmpl": "hello {{ .Org }}\n"}
 	if requireValueMetric {
-		inputs = "inputs: {type: object, required: [org, valueMetric], " +
+		inputs = "inputs: {type: object, additionalProperties: false, required: [org, valueMetric], " +
 			"properties: {org: {type: string}, valueMetric: {type: string}}}"
 		files["files/policy.md.tmpl"] = "value metric: {{ .ValueMetric }}\n"
 	}

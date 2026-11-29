@@ -203,5 +203,12 @@ func (s *OCISource) Fetch(ctx context.Context) (fs.FS, template.Origin, error) {
 	if err != nil {
 		return nil, template.Origin{}, err
 	}
-	return a.FS, template.Origin{Source: r.Ref.Source(), Version: r.Version, Digest: r.Descriptor.Digest.String()}, nil
+	return a.FS, template.Origin{
+		Source:  r.Ref.Source(),
+		Version: r.Version,
+		Digest:  r.Descriptor.Digest.String(),
+		// The lock records the channel a source follows. Trust is recorded by the caller that chose the verifier
+		// (the CLI wraps the source); Verifier does not yet report the trust it enforces.
+		Channel: string(s.Channel),
+	}, nil
 }

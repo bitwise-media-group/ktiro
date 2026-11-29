@@ -118,7 +118,8 @@ func TestRenderIsDeterministic(t *testing.T) {
 }
 
 func TestRenderFuncs(t *testing.T) {
-	src := mapSource(minimalManifest("funcs", "render: [out.txt]"), map[string]string{
+	src := mapSource(minimalManifest("funcs", "render: [out.txt]",
+		"inputs: {type: object, additionalProperties: false, properties: {obj: {type: object}}}"), map[string]string{
 		"files/out.txt": `{{ "  x  " | trim }}|{{ "a-b" | replace "-" "_" }}|{{ "prefix-x" | trimPrefix "prefix-" }}|` +
 			`{{ "x.yaml" | trimSuffix ".yaml" }}|{{ contains "b" "abc" }}|{{ hasPrefix "a" "abc" }}|` +
 			`{{ hasSuffix "c" "abc" }}|{{ split "," "a,b" | join "+" }}|{{ toJson .Obj }}|` +
@@ -136,7 +137,7 @@ func TestRenderFuncs(t *testing.T) {
 }
 
 func TestRenderErrors(t *testing.T) {
-	inputsSchema := "inputs:\n  type: object\n  required: [tenant]\n  properties:\n" +
+	inputsSchema := "inputs:\n  type: object\n  additionalProperties: false\n  required: [tenant]\n  properties:\n" +
 		"    tenant:\n      type: object\n      required: [org]\n      properties:\n" +
 		"        org: { type: string, pattern: '^[a-z]+$' }"
 	tests := []struct {
@@ -205,7 +206,7 @@ func TestRenderErrors(t *testing.T) {
 		},
 		{
 			name: "remote schema reference", manifest: minimalManifest("t",
-				"inputs: {type: object, $ref: 'https://example.com/schema.json'}"),
+				"inputs: {type: object, additionalProperties: false, $ref: 'https://example.com/schema.json'}"),
 			files: map[string]string{"files/a": "a"}, want: "only local references",
 		},
 		{
@@ -217,7 +218,8 @@ func TestRenderErrors(t *testing.T) {
 			files: map[string]string{"files/.ktiro/template.lock": "a"}, want: "reserved for the lock",
 		},
 		{
-			name: "keys collide once capitalised", manifest: minimalManifest("t"),
+			name: "keys collide once capitalised", manifest: minimalManifest("t",
+				"inputs: {type: object, additionalProperties: false, properties: {org: {}, Org: {}}}"),
 			files: map[string]string{"files/a": "a"}, inputs: Inputs{"org": "a", "Org": "b"},
 			want: "both read as .Org",
 		},

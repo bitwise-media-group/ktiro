@@ -1,0 +1,24 @@
+A .ktiro/template.lock with one template rendered from a local directory, which warns, and one from a signed
+artifact, which does not. policy.md is left out, so its warning shows too.
+-- intents/.gitkeep --
+-- .ktiro/template.lock --
+# Written by ktiro template render and update. Do not edit by hand.
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: TemplateLock
+templates:
+  - name: agents
+    version: 1.4.0
+    digest: sha256:9b0e4c1d2a3f405162738495a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f
+    source: oci://europe-west2-docker.pkg.dev/example/platform/templates/agents
+    channel: stable
+    trust:
+      identityRegexp: ^https://github\.com/bitwise-media-group/ktiro/\.github/workflows/release\.yaml@refs/heads/main$
+      issuer: https://token.actions.githubusercontent.com
+    inputs: {}
+    inputsHash: sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
+  - name: intents
+    version: 0.0.0-dev
+    digest: sha256:4e1f0a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7
+    source: dir:templates/intents
+    inputs: {}
+    inputsHash: sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a

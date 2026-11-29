@@ -28,7 +28,7 @@ func tree(a string) fstest.MapFS {
 	return fstest.MapFS{
 		"template.yaml": {Data: []byte("apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
 			"metadata: {name: app}\n" +
-			"inputs: {type: object, required: [org], properties: {org: {type: string}}}\n" +
+			"inputs: {type: object, additionalProperties: false, required: [org], properties: {org: {type: string}}}\n" +
 			"render: [README.md]\n")},
 		"files/README.md": {Data: []byte("# {{ .Org }}\n")},
 		"files/a.txt":     {Data: []byte(a)},

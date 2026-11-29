@@ -19,7 +19,9 @@
 // [Lint] checks a whole repository: every file, then the rules across files
 // (directory names, unique ids, references, plan coverage and slice graph,
 // hil/ numbering and gate subjects), with errors that fail and warnings
-// that do not. [NextID], [Slugify] and [Scaffold] back `ktiro new intent`.
+// that do not. It also reads the repository's .ktiro/template.lock, when
+// present, and warns about templates rendered from a local directory rather
+// than a published version. [NextID], [Slugify] and [Scaffold] back `ktiro new intent`.
 //
 // The record types still in review (runs/<phase>.md, policy.md, the
 // evidence manifest) slot in as further Record implementations: a schema in

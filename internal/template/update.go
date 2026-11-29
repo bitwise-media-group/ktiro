@@ -19,6 +19,18 @@ import (
 // misattribute changes.
 var ErrBaseMismatch = errors.New("base template does not match the target's lock")
 
+// AdoptedError reports an update or plan of a template whose lock entry is
+// adopted: the repository is the template's baseline, so there is nothing
+// to merge into it.
+type AdoptedError struct {
+	// Name is the template's name.
+	Name string
+}
+
+func (e *AdoptedError) Error() string {
+	return e.Name + " is adopted: this repository is the template's baseline"
+}
+
 // Action is what an update does, or did, to one file of the target.
 type Action string
 
@@ -209,6 +221,9 @@ func plan(ctx context.Context, base, next Source, in Inputs, root *os.Root, cfg 
 	lock, err := readLock(root)
 	if err != nil {
 		return nil, nil, err
+	}
+	if e, ok := lock.Entry(name); ok && e.Adopted {
+		return nil, nil, &AdoptedError{Name: name}
 	}
 	labels := mergeLabels{ours: "current", theirs: "next " + name + "@" + nr.Entry.Version}
 	var baseFiles map[string]*File

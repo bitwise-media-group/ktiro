@@ -11,8 +11,8 @@
 # repository instead of rendering it; for its inputs the render is the
 # baseline exactly.
 #
-# PROVISIONAL: template.yaml's shape is item 8 of the M1 schema review; this
-# follows schemas/template/template.schema.json as it stands.
+# The schema is schemas/template/template.schema.json, documented in
+# docs/records/template.md.
 #
 # What is rewritten, and what is not:
 #   - <org>/toolchain: every self-reference (the submodule URL in the docs and
@@ -48,7 +48,6 @@ rewrites:
     to: "project-url: {{ .Project.Url }}"
   - from: bitwise-media-group/toolchain
     to: "{{ .Tenant.Org }}/toolchain"
-render: ["**/*.tmpl"]
 inputs:
   type: object
   additionalProperties: false

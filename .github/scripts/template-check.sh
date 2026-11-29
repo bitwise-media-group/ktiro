@@ -9,7 +9,7 @@
 #   template-check.sh <ktiro> [<template-dir>...]   (default: templates/*/)
 #
 # Run from the repository root under `mise exec` (actionlint, shellcheck,
-# bun, markdownlint-cli2 and addlicense come from the toolchain at .mise/).
+# bun, markdownlint-cli2, addlicense and yq come from the toolchain at .mise/).
 # For each template it builds the tree its artifact carries, vendoring the
 # baseline (`ktiro template build`, as `ktiro template publish` does), and
 # renders every examples/*.yaml twice: as
@@ -22,9 +22,13 @@
 #   - the toolchain's prose and license checks (prose.sh check,
 #     license.sh --check), run in the render with this repository's .mise/
 #     standing in for the submodule the bootstrap adds;
+#   - no path that the template's baseline.exclude matches, unless files/
+#     produces it: excluded baseline files never reach a tenant;
 #   - for a template that is only a baseline (no files/): rendered for
-#     bitwise-media-group, exactly the baseline, because that tenant adopts
-#     the real repository instead of rendering it.
+#     bitwise-media-group, exactly the vendored baseline, because that tenant
+#     adopts the real repository instead of rendering it. The vendored
+#     baseline is upstream less baseline.exclude (and its symlinks and
+#     gitlinks), so the excluded paths are left out of the comparison too.
 set -euo pipefail
 
 ktiro="$(cd "$(dirname "${1:?usage: template-check.sh <ktiro> [<template-dir>...]}")" && pwd)/$(basename "$1")"
@@ -50,6 +54,43 @@ failed=0
 fail() {
   echo "::error::template-check: $*"
   failed=1
+}
+
+# glob_ere <glob>: a doublestar glob as an anchored ERE, as the engine
+# matches baseline.exclude: ** spans directories, * and ? stay within one.
+glob_ere() {
+  local g="$1" re="" c
+  while [ -n "$g" ]; do
+    case "$g" in
+      '**/'*) re+='(.*/)?' g="${g#'**/'}" ;;
+      '/**') re+='(/.*)?' g="" ;;
+      '**'*) re+='.*' g="${g#'**'}" ;;
+      *)
+        c="${g:0:1}" g="${g:1}"
+        case "$c" in
+          '*') re+='[^/]*' ;;
+          '?') re+='[^/]' ;;
+          '.' | '+' | '^' | '$' | '(' | ')' | '{' | '}' | '|' | "\\") re+="\\$c" ;;
+          *) re+="$c" ;;
+        esac
+        ;;
+    esac
+  done
+  printf '^%s$\n' "$re"
+}
+
+# check_excluded <src> <render-dir>: no rendered path matches
+# baseline.exclude, unless files/ produces it (exclude is the baseline's).
+check_excluded() {
+  local src="$1" out="$2" globs rel
+  globs="$(yq -r '.baseline.exclude // [] | .[]' "$src/template.yaml")"
+  [ -n "$globs" ] || return 0
+  local res=()
+  while IFS= read -r g; do res+=(-e "$(glob_ere "$g")"); done <<<"$globs"
+  while IFS= read -r rel; do
+    [ -e "$src/files/$rel" ] || [ -e "$src/files/$rel.tmpl" ] ||
+      fail "$out: $rel is excluded from the baseline but was rendered"
+  done < <(cd "$out" && find . -type f ! -path ./.ktiro/template.lock | sed 's|^\./||' | grep -E "${res[@]}" || true)
 }
 
 # lint <render-dir>: the checks a rendered repository's own CI runs.
@@ -94,10 +135,11 @@ for dir in "$@"; do
         fail "$dir: render $variant"
         continue
       fi
+      check_excluded "$src" "$out"
       if [ "$base" = bitwise-media-group ] && [ "$variant" = "$base" ] &&
         [ -d "$src/baseline" ] && [ ! -d "$src/files" ]; then
         diff -r -x .ktiro "$src/baseline" "$out" >/dev/null ||
-          fail "$dir: rendered for bitwise-media-group, it is not exactly its baseline"
+          fail "$dir: rendered for bitwise-media-group, it is not exactly its vendored baseline"
       fi
       lint "$out"
     done

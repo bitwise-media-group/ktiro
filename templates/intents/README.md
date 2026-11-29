@@ -4,9 +4,12 @@ Renders a tenant's `ktiro-intents` repository: the records ktiro keeps in git
 ([ADR 0003](../../docs/adr/0003-git-is-the-source-of-truth-for-records.md)), linted in CI by `ktiro lint`. For the
 bitwise-media-group tenant it renders `bitwise-media-group/ktiro-intents`.
 
-`template.yaml` is provisional: its schema is item 8 of the M1 schema review. Every file with template syntax ends in
-`.tmpl` and is the only kind that renders (`render: ["**/*.tmpl"]`). Everything else under `files/` is copied byte for
-byte and is linted in this repository as it is.
+Every file with template syntax ends in `.tmpl` and is the only kind that renders, which is
+[`template.yaml`](../../docs/records/template.md)'s default `render` allowlist. Everything else under `files/` is copied
+byte for byte and is linted in this repository as it is.
+
+The rendered CI caller pins `<org>/github-workflows` and `.mise/` mounts `<org>/toolchain`, so the template `requires`
+the `toolchain` and `workflows-github-actions` templates: onboarding renders those, into their own repositories, first.
 
 ## Inputs
 

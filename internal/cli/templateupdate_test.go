@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/bitwise-media-group/ktiro/internal/oci"
+	"github.com/bitwise-media-group/ktiro/internal/oci/ocitest"
 	"github.com/bitwise-media-group/ktiro/internal/template"
 )
 
@@ -205,7 +207,7 @@ func TestTemplateUpdateChannelErrors(t *testing.T) {
 		{"a directory-rendered lock needs --ref", []string{"--channel", "edge"}, false, "--ref oci://"},
 		{"and --base-dir", []string{"--channel", "edge", "--ref", ref.Source()}, false, "--base-dir"},
 		{"an unknown channel", []string{"--channel", "nightly"}, true, "unknown channel"},
-		{"--ref without --channel", []string{"--ref", ref.Source()}, true, "needs --channel"},
+		{"--ref without --channel or a locked one", []string{"--ref", ref.Source()}, true, "records no channel"},
 		{"a bad --ref", []string{"--channel", "edge", "--ref", "nope"}, true, "oci reference"},
 		{"an empty target", []string{"--channel", "edge", t.TempDir()}, false, "render a template"},
 	}
@@ -238,5 +240,126 @@ func TestTemplateUpdateChannelErrors(t *testing.T) {
 	}
 	if e, _ := lock.Entry("app"); e.Source != ref.Source() || e.Version != edgeTwo {
 		t.Errorf("lock entry = %+v, want %s from %s", e, edgeTwo, ref.Source())
+	}
+}
+
+func TestTemplateUpdateFollowsChannel(t *testing.T) {
+	ref, flags, digests := ociRegistry(t)
+	plainHTTP := flags[:1] // the trust comes from the lock
+	target := t.TempDir()
+	if _, err := execute(t, append([]string{"template", "render", "--ref", ref.Source(), "--channel", "stable",
+		"--inputs", writeInputs(t, "org: acme\n"), "--out", target}, flags...)...); err != nil {
+		t.Fatal(err)
+	}
+	entry := func() template.LockEntry {
+		t.Helper()
+		lock, err := template.ReadLock(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e, _ := lock.Entry("app")
+		return e
+	}
+	if e := entry(); e.Channel != "stable" || e.Trust == nil || *e.Trust != (template.Trust{Key: flags[2]}) {
+		t.Fatalf("render recorded %+v, want channel stable and the key it verified with", e)
+	}
+
+	// A plain update follows stable, where 1.0.0 is still the newest.
+	if _, err := execute(t, append([]string{"template", "update", target}, plainHTTP...)...); err != nil {
+		t.Fatalf("plain update: %v", err)
+	}
+	if e := entry(); e.Digest != digests["v1.0.0"] || e.Channel != "stable" {
+		t.Errorf("after a plain update, entry = %+v, want 1.0.0 on stable", e)
+	}
+	// --channel overrides it and is recorded.
+	_, err := execute(t, append([]string{"template", "update", "--channel", "edge", target}, plainHTTP...)...)
+	if err != nil {
+		t.Fatalf("update --channel edge: %v", err)
+	}
+	if e := entry(); e.Digest != digests[edgeTwo] || e.Channel != "edge" {
+		t.Errorf("after --channel edge, entry = %+v, want %s on edge", e, edgeTwo)
+	}
+	// The next plain update follows edge.
+	if _, err := execute(t, append([]string{"template", "update", target}, plainHTTP...)...); err != nil {
+		t.Fatalf("plain update on edge: %v", err)
+	}
+	if e := entry(); e.Digest != digests[edgeTwo] || e.Channel != "edge" {
+		t.Errorf("after a plain update on edge, entry = %+v", e)
+	}
+
+	// Rendered by tag, the lock records no channel to follow.
+	tagged := t.TempDir()
+	if _, err := execute(t, append([]string{"template", "render", "--ref", ref.Source(), "--tag", "v1.0.0",
+		"--inputs", writeInputs(t, "org: acme\n"), "--out", tagged}, flags...)...); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := execute(t, append([]string{"template", "update", tagged}, plainHTTP...)...); err == nil ||
+		!strings.Contains(err.Error(), "records no channel") || !isUsage(err) {
+		t.Errorf("plain update of a tag render = %v, want a records-no-channel usage error", err)
+	}
+}
+
+// twoSignerRegistry publishes app's edgeOne signed by one key and edgeTwo by
+// another, and returns the repository and the two keys' PEM files.
+func twoSignerRegistry(t *testing.T) (ref oci.Reference, oldKey, newKey string) {
+	t.Helper()
+	ref, err := oci.ParseReference("oci://" + ocitest.Registry(t, true) + "/templates/app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := ocitest.Client()
+	dir := t.TempDir()
+	keys := map[string]*ocitest.Key{"old.pub": ocitest.NewKey(t), "new.pub": ocitest.NewKey(t)}
+	for name, k := range keys {
+		writeTree(t, dir, map[string]string{name: string(k.PublicKeyPEM(t))})
+	}
+	tag := func(tag string) oci.Reference { r := ref; r.Tag = tag; return r }
+	ocitest.Publish(t, c, tag(edgeOne), appTree("a\nb\nc\n"), keys["old.pub"])
+	ocitest.Publish(t, c, tag(edgeTwo), appTree("a\nb\nC\n"), keys["new.pub"])
+	return ref, filepath.Join(dir, "old.pub"), filepath.Join(dir, "new.pub")
+}
+
+func TestTemplateUpdateTrust(t *testing.T) {
+	ref, oldKey, newKey := twoSignerRegistry(t)
+	target := t.TempDir()
+	if _, err := execute(t, "template", "render", "--ref", ref.Source(), "--tag", edgeOne, "--inputs",
+		writeInputs(t, "org: acme\n"), "--out", target, "--plain-http", "--key", oldKey); err != nil {
+		t.Fatal(err)
+	}
+	update := func(args ...string) error {
+		_, err := execute(t, append(append([]string{"template", "update", "--channel", "edge", "--plain-http"},
+			args...), target)...)
+		return err
+	}
+	// The newer build is signed by another key: the locked one refuses it.
+	if err := update(); !errors.Is(err, oci.ErrUnverified) || !strings.Contains(err.Error(), "--accept-new-signer") {
+		t.Errorf("update to a newly signed build = %v, want ErrUnverified and the way out", err)
+	}
+	// Naming the new key is not enough, even though it would verify.
+	err := update("--key", newKey)
+	if err == nil || !strings.Contains(err.Error(), "key "+newKey) || !strings.Contains(err.Error(), "key "+oldKey) ||
+		!strings.Contains(err.Error(), "--accept-new-signer") {
+		t.Errorf("update with another --key = %v, want an error naming both keys", err)
+	}
+	// Restating the locked key is fine (and still refuses the new build).
+	if err := update("--key", oldKey); !errors.Is(err, oci.ErrUnverified) {
+		t.Errorf("update with the locked --key = %v, want ErrUnverified", err)
+	}
+	if err := update("--accept-new-signer"); !isUsage(err) {
+		t.Errorf("--accept-new-signer without a signer = %v, want a usage error", err)
+	}
+	if err := update("--accept-new-signer", "--key", newKey); err != nil {
+		t.Fatalf("update --accept-new-signer: %v", err)
+	}
+	lock, err := template.ReadLock(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, _ := lock.Entry("app"); e.Version != edgeTwo || e.Trust == nil || e.Trust.Key != newKey ||
+		e.Channel != "edge" {
+		t.Errorf("lock entry = %+v, want %s trusting %s on edge", e, edgeTwo, newKey)
+	}
+	if got := readFile(t, filepath.Join(target, "a.txt")); got != "a\nb\nC\n" {
+		t.Errorf("a.txt = %q, want the new build's", got)
 	}
 }

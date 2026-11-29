@@ -25,8 +25,10 @@ func newTemplateRenderCmd(opts *Options) *cobra.Command {
 		Long: "Render the template in --from-dir, or the signed OCI artifact --ref names (resolved and\n" +
 			"verified as `ktiro template pull` does), with the inputs in --inputs (YAML or JSON,\n" +
 			"validated against the template's inputs schema) into --out, and record the template's\n" +
-			"name, version, digest, source and inputs in --out's " + template.LockPath + ". Files already\n" +
-			"in --out that the template does not produce are left alone.",
+			"name, version, digest, source and inputs in --out's " + template.LockPath + ", and for --ref\n" +
+			"the channel and the signer it was verified against, which later updates follow and hold\n" +
+			"the next version to. Files already in --out that the template does not produce are left\n" +
+			"alone.",
 		Args: usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if (fromDir == "") == (refFlag == "") || out == "" {
@@ -44,7 +46,7 @@ func newTemplateRenderCmd(opts *Options) *cobra.Command {
 			}
 			var src template.Source = template.DirSource{Dir: fromDir}
 			if refFlag != "" {
-				o, err := of.source(cmd.Context(), refFlag, channel, tag, digest)
+				o, err := of.lockedSource(cmd.Context(), refFlag, channel, tag, digest)
 				if err != nil {
 					return err
 				}

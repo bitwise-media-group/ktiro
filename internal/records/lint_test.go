@@ -14,6 +14,7 @@ import (
 func TestLintGolden(t *testing.T) {
 	for _, name := range []string{
 		"valid", "schema", "body", "cross", "hil", "defined", "layout", "runs", "policy", "policy-placeholder", "deployments",
+		"template-lock",
 	} {
 		t.Run(name, func(t *testing.T) {
 			base := filepath.Join("testdata", "lint", name)

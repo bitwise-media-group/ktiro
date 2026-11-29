@@ -13,11 +13,13 @@ The template has no files of its own. It is the bitwise [github-workflows] at `b
 `baseline/` at build time, with the references that should become the tenant's own rewritten. When Renovate bumps
 `baseline.ref`, this package alone releases, and every tenant receives the new workflows as a three-way update.
 
-The bitwise-media-group tenant adopts the real repository instead of rendering it. For
-[its inputs](examples/bitwise-media-group.yaml) every rewrite is the identity, so the render is the baseline exactly
-(the CI `templates` job checks this).
+The `security/` triage reports are not delivered: they record bitwise's own findings in the upstream repository, so
+[`baseline.exclude`](../../docs/records/template.md) keeps them out of the vendored baseline, and so out of the artifact
+and every render.
 
-`template.yaml` is provisional: its schema is item 8 of the M1 schema review.
+The bitwise-media-group tenant adopts the real repository instead of rendering it. For
+[its inputs](examples/bitwise-media-group.yaml) every rewrite is the identity, so the render is the upstream repository
+exactly, less `security/` (the CI `templates` job checks this).
 
 ## The callers
 
@@ -60,8 +62,8 @@ library. The CI `templates` job renders a longer tenant org as well, to keep it 
 
 The space before `uses:` keeps that rewrite out of inline code in prose. Left alone, because the tenant keeps using what
 bitwise publishes: the `ff-merge` action the merge workflows pin by SHA, the org Renovate preset (`renovate.yaml`'s
-`config-repo` default), every copyright notice and `LICENSE`, and the `security/` triage reports, which record findings
-in the upstream repository and link to it.
+`config-repo` default), and every copyright notice and `LICENSE`. The `security/` triage reports are excluded rather
+than left alone (see above).
 
 ## Bootstrapping
 

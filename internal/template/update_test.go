@@ -22,7 +22,7 @@ var updateInputs = Inputs{"org": "acme"}
 // files, plus a rendered greeting. A path's trailing " 0755" is its mode.
 func updateTemplate(version string, files map[string]string) FSSource {
 	manifest := minimalManifest("app", "  version: "+version,
-		"inputs: {type: object, required: [org], properties: {org: {type: string}}}",
+		"inputs: {type: object, additionalProperties: false, required: [org], properties: {org: {type: string}}}",
 		"render: ['*.tmpl']")
 	all := map[string]string{"files/greeting.txt.tmpl": "hello {{ .Org }}\n"}
 	for p, data := range files {
@@ -274,7 +274,9 @@ func TestUpdateErrors(t *testing.T) {
 	base := updateTemplate("1.0.0", map[string]string{"a.txt": "a\n"})
 	other := updateTemplate("1.0.1", map[string]string{"a.txt": "other\n"})
 	next := updateTemplate("1.1.0", map[string]string{"a.txt": "b\n"})
-	renamed := mapSource(minimalManifest("renamed"), map[string]string{"files/a.txt": "a\n"})
+	renamed := mapSource(minimalManifest("renamed",
+		"inputs: {type: object, additionalProperties: false, properties: {org: {type: string}}}"),
+		map[string]string{"files/a.txt": "a\n"})
 	tests := []struct {
 		name       string
 		base, next Source
@@ -285,7 +287,7 @@ func TestUpdateErrors(t *testing.T) {
 		{"no base", nil, next, "needs the base", nil},
 		{"different templates", renamed, next, "base template is renamed but next is app", nil},
 		{"inputs invalid for next", base, mapSource(minimalManifest("app",
-			"inputs: {type: object, required: [region]}"), map[string]string{"files/a.txt": "a\n"}),
+			"inputs: {type: object, additionalProperties: false, required: [region]}"), map[string]string{"files/a.txt": "a\n"}),
 			"region: missing", ErrInvalidInputs},
 	}
 	for _, tt := range tests {

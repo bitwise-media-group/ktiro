@@ -38,7 +38,7 @@ func templateDir(t *testing.T, version, a string) string {
 	writeTree(t, dir, map[string]string{
 		"template.yaml": "apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
 			"metadata: {name: app, version: " + version + "}\n" +
-			"inputs: {type: object, required: [org], properties: {org: {type: string}}}\n" +
+			"inputs: {type: object, additionalProperties: false, required: [org], properties: {org: {type: string}}}\n" +
 			"render: [README.md]\n",
 		"files/README.md": "# {{ .Org }}\n",
 		"files/a.txt":     a,
@@ -92,7 +92,8 @@ func TestTemplateErrors(t *testing.T) {
 		{"diff needs --from-dir", []string{"template", "diff", target}, true, "--from-dir"},
 		{"diff needs a locked target", []string{"template", "diff", "--from-dir", next, t.TempDir()}, false,
 			"render it first"},
-		{"update needs a source", []string{"template", "update", target}, true, "one of --from-dir or --channel"},
+		{"update of a directory render needs a source", []string{"template", "update", target}, false,
+			"--from-dir <next> --base-dir <base>"},
 		{"update needs --base-dir", []string{"template", "update", "--from-dir", next, target}, true, "--base-dir"},
 		{
 			"update refuses a base that is not the locked one",
@@ -129,7 +130,7 @@ func valueMetricDir(t *testing.T) string {
 	writeTree(t, dir, map[string]string{
 		"template.yaml": "apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
 			"metadata: {name: app, version: 1.1.0}\n" +
-			"inputs: {type: object, required: [org, valueMetric], " +
+			"inputs: {type: object, additionalProperties: false, required: [org, valueMetric], " +
 			"properties: {org: {type: string}, valueMetric: {type: string}}}\n" +
 			"render: [README.md, policy.md]\n",
 		"files/README.md": "# {{ .Org }}\n",
@@ -144,7 +145,7 @@ func appTree(a string) fstest.MapFS {
 	return fstest.MapFS{
 		"template.yaml": {Data: []byte("apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
 			"metadata: {name: app}\n" +
-			"inputs: {type: object, required: [org], properties: {org: {type: string}}}\n" +
+			"inputs: {type: object, additionalProperties: false, required: [org], properties: {org: {type: string}}}\n" +
 			"render: [README.md]\n")},
 		"files/README.md": {Data: []byte("# {{ .Org }}\n")},
 		"files/a.txt":     {Data: []byte(a)},

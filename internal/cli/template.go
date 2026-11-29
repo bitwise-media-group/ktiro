@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 
 	"github.com/sigstore/sigstore-go/pkg/root"
 	"github.com/spf13/cobra"
@@ -43,9 +44,10 @@ func (e *exitError) ExitCode() int { return e.code }
 // repository, keep the repository current with new template versions, and
 // pull, verify and build the signed OCI artifacts templates ship as.
 //
-// render, diff and update --from-dir work against template directories;
-// update --channel, pull and verify against signed OCI artifacts
-// (internal/oci), and build makes the tree an artifact packages.
+// render, adopt, diff and update --from-dir work against template
+// directories; render and adopt --ref, update, pull and verify against
+// signed OCI artifacts (internal/oci), and build makes the tree an artifact
+// packages.
 func newTemplateCmd(opts *Options) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "template",
@@ -53,6 +55,7 @@ func newTemplateCmd(opts *Options) *cobra.Command {
 	}
 	cmd.AddCommand(
 		newTemplateRenderCmd(opts),
+		newTemplateAdoptCmd(opts),
 		newTemplateDiffCmd(opts),
 		newTemplateUpdateCmd(opts),
 		newTemplatePullCmd(opts),
@@ -104,23 +107,23 @@ func targetArg(args []string) string {
 	return "."
 }
 
-// lockedInputs returns the inputs target's lock recorded for the template
-// in next.
-func lockedInputs(ctx context.Context, next template.Source, target string) (template.Inputs, error) {
+// lockedEntry returns target's lock entry for the template in next.
+func lockedEntry(ctx context.Context, next template.Source, target string) (template.LockEntry, error) {
 	t, err := template.Load(ctx, next)
 	if err != nil {
-		return nil, err
+		return template.LockEntry{}, err
 	}
 	lock, err := template.ReadLock(target)
 	if err != nil {
-		return nil, err
+		return template.LockEntry{}, err
 	}
 	name := t.Manifest.Metadata.Name
 	e, ok := lock.Entry(name)
 	if !ok {
-		return nil, fmt.Errorf("%s has no %s entry for template %s: render it first", target, template.LockPath, name)
+		return template.LockEntry{}, fmt.Errorf("%s has no %s entry for template %s: render it first", target,
+			template.LockPath, name)
 	}
-	return e.Inputs, nil
+	return e, nil
 }
 
 // summarize narrates a result's changes and conflicts to w.
@@ -184,16 +187,37 @@ func (f *ociFlags) identityFromFlags() oci.Identity {
 	return id
 }
 
+// trustGiven reports whether any signer flag was passed.
+func (f *ociFlags) trustGiven() bool {
+	return f.key != "" || f.identity != "" || f.identityRegexp != "" || f.issuer != "" || f.issuerRegexp != ""
+}
+
+// trust is the signer the flags ask for, as a lock records it.
+func (f *ociFlags) trust() template.Trust {
+	if f.key != "" {
+		return template.Trust{Key: f.key}
+	}
+	id := f.identityFromFlags()
+	return template.Trust{Identity: id.Subject, IdentityRegexp: id.SubjectRegexp, Issuer: id.Issuer,
+		IssuerRegexp: id.IssuerRegexp}
+}
+
 // verifier builds the verifier the flags ask for.
 func (f *ociFlags) verifier(ctx context.Context) (oci.Verifier, error) {
-	if f.key != "" {
-		pub, err := oci.LoadPublicKey(ctx, f.key)
+	return f.verifierFor(ctx, f.trust())
+}
+
+// verifierFor builds a verifier for t, with the flags' --trusted-root.
+func (f *ociFlags) verifierFor(ctx context.Context, t template.Trust) (oci.Verifier, error) {
+	if t.Key != "" {
+		pub, err := oci.LoadPublicKey(ctx, t.Key)
 		if err != nil {
 			return nil, err
 		}
 		return &oci.KeyVerifier{PublicKey: pub}, nil
 	}
-	v := oci.NewKeylessVerifier(f.identityFromFlags())
+	v := oci.NewKeylessVerifier(oci.Identity{Subject: t.Identity, SubjectRegexp: t.IdentityRegexp, Issuer: t.Issuer,
+		IssuerRegexp: t.IssuerRegexp})
 	if f.trustedRoot != "" {
 		tr, err := root.NewTrustedRootFromPath(f.trustedRoot)
 		if err != nil {
@@ -220,6 +244,34 @@ func (f *ociFlags) source(ctx context.Context, ref, channel, tag, digest string)
 	}
 	return &oci.OCISource{Ref: ref, Channel: ch, Tag: tag, Digest: digest, Verifier: verifier, Client: f.client()},
 		nil
+}
+
+// lockedSource is source, as a [template.Source] whose lock entry records
+// the channel and the trust it was verified with.
+func (f *ociFlags) lockedSource(ctx context.Context, ref, channel, tag, digest string) (template.Source, error) {
+	o, err := f.source(ctx, ref, channel, tag, digest)
+	if err != nil {
+		return nil, err
+	}
+	return recordingSource{OCISource: o, trust: f.trust()}, nil
+}
+
+// recordingSource fetches an OCI source and records its channel and trust
+// in the origin, so the lock entry carries them.
+type recordingSource struct {
+	*oci.OCISource
+	trust template.Trust
+}
+
+// Fetch implements [template.Source].
+func (s recordingSource) Fetch(ctx context.Context) (fs.FS, template.Origin, error) {
+	fsys, origin, err := s.OCISource.Fetch(ctx)
+	if err != nil {
+		return nil, template.Origin{}, err
+	}
+	trust := s.trust
+	origin.Channel, origin.Trust = string(s.Channel), &trust
+	return fsys, origin, nil
 }
 
 // client builds the registry client the flags ask for.

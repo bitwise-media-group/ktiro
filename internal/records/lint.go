@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/bitwise-media-group/ktiro/internal/template"
 )
 
 // Layout of a tenant's intents repository.
@@ -158,6 +160,11 @@ func Lint(fsys fs.FS, opts LintOptions) (Diagnostics, error) {
 		return nil, err
 	}
 	ds = append(ds, pds...)
+	lds, err := lintTemplateLock(fsys)
+	if err != nil {
+		return nil, err
+	}
+	ds = append(ds, lds...)
 	ds = append(ds, crossCheck(dirs, policy)...)
 	ds.Sort()
 	return ds, nil
@@ -179,6 +186,33 @@ func readPolicy(fsys fs.FS) (*Policy, Diagnostics, error) {
 	rec, ds := check(PolicyFile, data, KindPolicy)
 	p, _ := rec.(*Policy)
 	return p, ds, nil
+}
+
+// lintTemplateLock checks the repository's .ktiro/template.lock, when it
+// has one: an entry rendered from a local directory is a warning, because
+// only a published, signed version can be updated through a channel. A
+// lock that does not parse is an error.
+func lintTemplateLock(fsys fs.FS) (Diagnostics, error) {
+	data, err := fs.ReadFile(fsys, template.LockPath)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	}
+	lock, err := template.ParseLock(data)
+	if err != nil {
+		msg := strings.TrimPrefix(err.Error(), template.LockPath+": ")
+		return Diagnostics{{Path: template.LockPath, Severity: SeverityError, Message: msg}}, nil
+	}
+	var ds Diagnostics
+	for _, e := range lock.Templates {
+		if strings.HasPrefix(e.Source, "dir:") {
+			ds = append(ds, warning(template.LockPath, e.Name+" is rendered from a local directory; move it to a "+
+				"published version with ktiro template update --ref oci://…"))
+		}
+	}
+	return ds, nil
 }
 
 // ignorable reports whether a name is one lint skips anywhere: dotfiles

@@ -15,7 +15,7 @@ The bitwise-media-group tenant adopts the real repository instead of rendering i
 [its inputs](examples/bitwise-media-group.yaml) every rewrite is the identity, so the render is the baseline exactly
 (the CI `templates` job checks this).
 
-`template.yaml` is provisional: its schema is item 8 of the M1 schema review.
+[`template.yaml`](../../docs/records/template.md) is the worked example in the template schema's documentation.
 
 ## Inputs
 

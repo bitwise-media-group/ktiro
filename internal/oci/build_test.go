@@ -87,7 +87,7 @@ func templateSource(t *testing.T, baseline string, extra map[string]string) stri
 	files := map[string]string{
 		"template.yaml": "apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
 			"metadata: {name: toolchain}\n" + baseline +
-			"inputs: {type: object, properties: {org: {type: string}}}\n",
+			"inputs: {type: object, additionalProperties: false, properties: {org: {type: string}}}\n",
 		"files/extra.txt": "extra\n",
 		"README.md":       "packaged too\n",
 		"examples/a.yaml": "packaged too\n",

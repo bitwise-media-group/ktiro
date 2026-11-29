@@ -5,9 +5,12 @@ and their skills ([ADR 0003](../../docs/adr/0003-git-is-the-source-of-truth-for-
 bitwise-media-group tenant it renders `bitwise-media-group/ktiro-agents`. The agents are the nine in
 `ui/src/data/org.ts`.
 
-`template.yaml` is provisional: its schema is item 8 of the M1 schema review. Every file with template syntax ends in
-`.tmpl` and is the only kind that renders (`render: ["**/*.tmpl"]`). The prompts, skills and per-agent READMEs are
-verbatim Markdown, linted in this repository as they are.
+Every file with template syntax ends in `.tmpl` and is the only kind that renders, which is
+[`template.yaml`](../../docs/records/template.md)'s default `render` allowlist. The prompts, skills and per-agent
+READMEs are verbatim Markdown, linted in this repository as they are.
+
+The rendered CI callers pin `<org>/github-workflows` and `.mise/` mounts `<org>/toolchain`, so the template `requires`
+the `toolchain` and `workflows-github-actions` templates: onboarding renders those, into their own repositories, first.
 
 ## kagent API
 

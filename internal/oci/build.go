@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 
 	"github.com/bitwise-media-group/ktiro/internal/template"
 )
@@ -25,6 +26,8 @@ type BuildResult struct {
 	Commit string
 	// Dropped lists the baseline's symlinks and submodules, left out.
 	Dropped []string
+	// Excluded lists the baseline paths baseline.exclude left out.
+	Excluded []string
 	// Digest is the tree's [template.TreeDigest].
 	Digest string
 }
@@ -33,9 +36,11 @@ type BuildResult struct {
 // be empty or absent: the source directory as it is (template.yaml and
 // files/, which the engine renders, and the README, CHANGELOG and examples
 // beside them), with the manifest's baseline {git, ref} fetched and vendored
-// into baseline/. Only regular files are copied, and a .git is skipped. The
-// result loads as a template, which Build checks before returning. A source
-// that already has a baseline/ is refused: the build vendors it.
+// into baseline/, less the paths its exclude globs match, which therefore
+// never reach the artifact. Only regular files are copied, and a .git is
+// skipped. The result loads as a template, which Build checks before
+// returning. A source that already has a baseline/ is refused: the build
+// vendors it.
 func Build(ctx context.Context, src, out string, fetcher BaselineFetcher) (*BuildResult, error) {
 	srcFS := os.DirFS(src)
 	data, err := fs.ReadFile(srcFS, template.ManifestFile)
@@ -70,10 +75,21 @@ func Build(ctx context.Context, src, out string, fetcher BaselineFetcher) (*Buil
 		if err != nil {
 			return nil, fmt.Errorf("build %s: %w", src, err)
 		}
-		res.Commit, res.Dropped = fetched.Commit, fetched.Dropped
+		res.Commit = fetched.Commit
+		for _, p := range fetched.Dropped {
+			if m.Baseline.Excludes(p) {
+				res.Excluded = append(res.Excluded, p)
+			} else {
+				res.Dropped = append(res.Dropped, p)
+			}
+		}
 		for _, f := range fetched.Files {
 			if !fs.ValidPath(f.Path) || f.Path == "." {
 				return nil, fmt.Errorf("build %s: baseline file %q: invalid path", src, f.Path)
+			}
+			if m.Baseline.Excludes(f.Path) {
+				res.Excluded = append(res.Excluded, f.Path)
+				continue
 			}
 			f.Path = path.Join(template.BaselineDir, f.Path)
 			if err := writeTreeFile(dst, f); err != nil {
@@ -81,6 +97,7 @@ func Build(ctx context.Context, src, out string, fetcher BaselineFetcher) (*Buil
 			}
 		}
 	}
+	slices.Sort(res.Excluded)
 	t, err := template.Load(ctx, template.DirSource{Dir: out})
 	if err != nil {
 		return nil, fmt.Errorf("build %s: the built tree does not load: %w", src, err)
