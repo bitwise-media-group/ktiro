@@ -1,3 +1,7 @@
 {
-  ".": "0.0.0"
+  ".": "0.0.0",
+  "templates/agents": "0.0.0",
+  "templates/intents": "0.0.0",
+  "templates/toolchain": "0.0.0",
+  "templates/workflows-github-actions": "0.0.0"
 }

@@ -5,7 +5,32 @@
   "bump-minor-pre-major": true,
   "packages": {
     ".": {
-      "initial-version": "0.1.0"
+      "initial-version": "0.1.0",
+      "exclude-paths": ["templates"]
+    },
+    "templates/agents": {
+      "component": "template-agents",
+      "include-component-in-tag": true,
+      "initial-version": "0.1.0",
+      "extra-files": [{ "type": "generic", "path": "template.yaml" }]
+    },
+    "templates/intents": {
+      "component": "template-intents",
+      "include-component-in-tag": true,
+      "initial-version": "0.1.0",
+      "extra-files": [{ "type": "generic", "path": "template.yaml" }]
+    },
+    "templates/toolchain": {
+      "component": "template-toolchain",
+      "include-component-in-tag": true,
+      "initial-version": "0.1.0",
+      "extra-files": [{ "type": "generic", "path": "template.yaml" }]
+    },
+    "templates/workflows-github-actions": {
+      "component": "template-workflows-github-actions",
+      "include-component-in-tag": true,
+      "initial-version": "0.1.0",
+      "extra-files": [{ "type": "generic", "path": "template.yaml" }]
     }
   }
 }

@@ -11,6 +11,14 @@
 # to vX.Y.Z when a release is cut. The demo cluster follows the edge builds
 # (modules/google image.channel = "edge"), so every push to main reaches it.
 #
+# Each template under templates/ is its own release-please package
+# (component template-<name>, tagged template-<name>-vX.Y.Z; the root package
+# excludes templates/), published as the signed Flux artifact
+# oci://<registry>/templates/<name> by the publish-templates job with
+# `ktiro template publish`, built from this checkout: one matrix leg per
+# template the push changed or released
+# (docs/adr/0007-templates-as-signed-oci-artifacts.md).
+#
 # app-client-id/app-private-key author the release-please PR as the "FF Merge"
 # App instead of the GITHUB_TOKEN. A GITHUB_TOKEN-authored push fires no
 # workflow_run, so a release PR opened that way never triggers the auto-merge in
@@ -31,7 +39,7 @@ permissions: {}
 
 jobs:
     release:
-        uses: bitwise-media-group/github-workflows/.github/workflows/release.yaml@67215effe1e541e699905fb62b7a48b7293f935c # v8.3.0
+        uses: bitwise-media-group/github-workflows/.github/workflows/release.yaml@8227860743622e23d8ed2bc059841bedac2e668f # v8.5.0
         # ceiling for the reusable workflow's release-please job. GitHub resolves
         # a reusable workflow's permissions as the union of every job and ignores
         # `if:`, so the caller grants the goreleaser job's ceiling even though it
@@ -69,8 +77,15 @@ jobs:
     # KTIRO_IMAGE_SUBJECT in the image policy). Registries
     # and signing come from org variables (GOOGLE_MANIFEST_PUBLISHER_SA is this
     # repository's own); nothing about them is committed.
+    #
+    # Its edge builds take the root package's next version from the plan job:
+    # one release pull request carries every package, so it can be open for a
+    # template alone, and the action's own lookup would then read the last
+    # release back from it. Should the plan fail, the version is empty and the
+    # action falls back to that lookup rather than skipping the publish.
     publish:
-        needs: release
+        needs: [release, plan]
+        if: ${{ !cancelled() && needs.release.result == 'success' }}
         runs-on: ubuntu-latest
         # one publish at a time, in push order: an edge build never lands
         # after the promotion of a release cut from a later commit
@@ -88,10 +103,10 @@ jobs:
                   persist-credentials: false
                   submodules: true # the toolchain at .mise/ pins patchy and cosign
 
-            - uses: bitwise-media-group/github-workflows/.github/actions/patchy-publish@67215effe1e541e699905fb62b7a48b7293f935c # v8.3.0
+            - uses: bitwise-media-group/github-workflows/.github/actions/patchy-publish@8227860743622e23d8ed2bc059841bedac2e668f # v8.5.0
               with:
                   mode: ${{ needs.release.outputs.release_created == 'true' && 'promote' || 'edge' }}
-                  version: ${{ needs.release.outputs.release_created == 'true' && needs.release.outputs.version || '' }}
+                  version: ${{ needs.release.outputs.release_created == 'true' && needs.release.outputs.version || needs.plan.outputs.root_version }}
                   google-registry: ${{ vars.GOOGLE_PLATFORM_REGISTRY }}
                   google-workload-identity-provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
                   google-service-account: ${{ vars.GOOGLE_MANIFEST_PUBLISHER_SA }}
@@ -99,3 +114,153 @@ jobs:
                   aws-role: ${{ vars.AWS_MANIFEST_PUBLISHER_ROLE }}
                   aws-region: ${{ vars.AWS_REGION }}
                   signing-kms-key: ${{ vars.SIGNING_KMS_KEY }}
+
+    # Which templates publish on this push, and how (.github/scripts/template-plan.sh):
+    # release when release-please tagged this commit template-<name>-vX.Y.Z,
+    # edge when the push changed templates/<name>/ without releasing it. The
+    # reusable release workflow exposes release-please's root outputs only,
+    # not its per-path ones, so a release is recognised by its tag here. Also
+    # the root package's next version, for the publish job's edge builds.
+    plan:
+        needs: release
+        runs-on: ubuntu-latest
+        permissions:
+            # read the manifest, the tags, the release pull request and the push's diff
+            contents: read
+        outputs:
+            templates: ${{ steps.plan.outputs.matrix }}
+            root_version: ${{ steps.plan.outputs.root_version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Plan the publishing
+              id: plan
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  BEFORE: ${{ github.event.before }}
+              run: .github/scripts/template-plan.sh
+
+    # One leg per planned template, in this repository's own job like the
+    # ktiro image, so each artifact is signed keylessly as
+    # .../ktiro/.github/workflows/release.yaml@refs/heads/main, the identity
+    # `ktiro template verify` checks. Templates are always keyless, whatever
+    # the image uses: SIGNING_KMS_KEY is deliberately not passed (to sign with
+    # it instead, add --sign kms --key "$SIGNING_KMS_KEY").
+    #
+    # `ktiro template publish`, built from this checkout, does what
+    # patchy-publish does for the image: it vendors the baseline, packs the
+    # template as a Flux artifact, pushes the immutable edge build
+    # X.Y.Z-edge.<commit time>.g<commit> to each configured registry and
+    # signs it unless it already carries a valid signature. A release leg then
+    # promotes that build of the release commit to vX.Y.Z (--revision makes
+    # sure it is this commit's): the release commit bumps metadata.version and
+    # CHANGELOG.md inside templates/<name>/, so no earlier edge build is the
+    # release. Registry logins use the same org variables and Workload
+    # Identity as the image job, written to the docker credential store the
+    # CLI reads.
+    publish-templates:
+        needs: plan
+        if: needs.plan.outputs.templates != '[]'
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include: ${{ fromJSON(needs.plan.outputs.templates) }}
+        # one publish per template at a time, in push order
+        concurrency:
+            group: template-publish-${{ matrix.name }}
+            cancel-in-progress: false
+        permissions:
+            # check out the source to package
+            contents: read
+            # the GCP login and keyless signing ride the job's OIDC token
+            id-token: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+                  submodules: true # the toolchain at .mise/ pins go
+
+            # no tool cache in a signing job: a cache written from a less-trusted
+            # context must not feed the published artifact
+            - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+              with:
+                  version: v2026.11.14
+                  install: false
+                  cache: false
+
+            - name: Build the ktiro CLI
+              run: mise exec -- go build -trimpath -o "$RUNNER_TEMP/ktiro" ./cmd/ktiro
+
+            # a public repository's logs are public: keep the registry URLs
+            # (and their project and account paths) out of them
+            - name: Mask the registries
+              env:
+                  GOOGLE_REGISTRY: ${{ vars.GOOGLE_PLATFORM_REGISTRY }}
+                  AWS_REGISTRY: ${{ vars.AWS_PLATFORM_REGISTRY }}
+              run: |
+                  for url in "$GOOGLE_REGISTRY" "$AWS_REGISTRY"; do
+                      [ -z "$url" ] || echo "::add-mask::$url"
+                  done
+
+            - name: Authenticate to Google Cloud
+              id: google
+              if: vars.GOOGLE_PLATFORM_REGISTRY != ''
+              uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+              with:
+                  workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+                  service_account: ${{ vars.GOOGLE_MANIFEST_PUBLISHER_SA }}
+                  token_format: access_token
+
+            - name: Log in to Artifact Registry
+              if: vars.GOOGLE_PLATFORM_REGISTRY != ''
+              env:
+                  ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+                  REGISTRY: ${{ vars.GOOGLE_PLATFORM_REGISTRY }}
+              run: docker login "${REGISTRY%%/*}" --username oauth2accesstoken --password-stdin <<<"$ACCESS_TOKEN"
+
+            - name: Authenticate to AWS
+              if: vars.AWS_PLATFORM_REGISTRY != ''
+              uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+              with:
+                  role-to-assume: ${{ vars.AWS_MANIFEST_PUBLISHER_ROLE }}
+                  aws-region: ${{ vars.AWS_REGION }}
+
+            - name: Log in to ECR
+              if: vars.AWS_PLATFORM_REGISTRY != ''
+              env:
+                  REGISTRY: ${{ vars.AWS_PLATFORM_REGISTRY }}
+                  AWS_REGION: ${{ vars.AWS_REGION }}
+              run: |
+                  aws ecr get-login-password --region "$AWS_REGION" |
+                      docker login "${REGISTRY%%/*}" --username AWS --password-stdin
+
+            - name: Publish the template
+              env:
+                  NAME: ${{ matrix.name }}
+                  MODE: ${{ matrix.mode }}
+                  VERSION: ${{ matrix.version }}
+                  GOOGLE_REGISTRY: ${{ vars.GOOGLE_PLATFORM_REGISTRY }}
+                  AWS_REGISTRY: ${{ vars.AWS_PLATFORM_REGISTRY }}
+              run: |
+                  set -euo pipefail
+                  if [ -z "$GOOGLE_REGISTRY$AWS_REGISTRY" ]; then
+                      echo "::error::publish-templates: no registry: set GOOGLE_PLATFORM_REGISTRY and/or AWS_PLATFORM_REGISTRY"
+                      exit 1
+                  fi
+                  # the edge tag carries the commit's time, as patchy's does
+                  SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+                  export SOURCE_DATE_EPOCH
+                  for registry in "$GOOGLE_REGISTRY" "$AWS_REGISTRY"; do
+                      [ -n "$registry" ] || continue
+                      repo="$registry/templates/$NAME"
+                      "$RUNNER_TEMP/ktiro" template publish --mode edge --from-dir "templates/$NAME" \
+                          --repository "$repo" --version "$VERSION" --revision "$GITHUB_SHA" \
+                          --source "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+                      if [ "$MODE" = release ]; then
+                          "$RUNNER_TEMP/ktiro" template publish --mode promote --repository "$repo" \
+                              --version "$VERSION" --revision "$GITHUB_SHA"
+                      fi
+                  done

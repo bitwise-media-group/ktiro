@@ -5,4 +5,37 @@
 // github>bitwise-media-group/renovate-config:default.json5 to every repository).
 {
     $schema: "https://docs.renovatebot.com/renovate-schema.json",
+    customManagers: [
+        // A template's baseline (docs/adr/0007-templates-as-signed-oci-artifacts.md):
+        // the upstream repository vendored at build time, pinned by tag in
+        // templates/<name>/template.yaml. The bump touches only that file, so it
+        // releases that template's release-please package alone, and the release
+        // publishes oci://<registry>/templates/<name>.
+        {
+            customType: "regex",
+            description: "Update each template's baseline.ref to the newest tag of its baseline.git",
+            managerFilePatterns: ["templates/*/template.yaml"],
+            matchStrings: [
+                "\\nbaseline:\\s*\\n\\s+git:\\s*(?<depName>https://[^\\s#]+)\\s*\\n\\s+ref:\\s*(?<currentValue>[^\\s#]+)",
+            ],
+            datasourceTemplate: "git-tags",
+            versioningTemplate: "semver",
+        },
+    ],
+    packageRules: [
+        // The org preset commits dependency bumps as chore(deps), which cuts no
+        // release. A baseline bump changes what the template renders, so it is a
+        // fix (patch release) of that template, and a feat for a new major.
+        {
+            matchManagers: ["custom.regex"],
+            matchFileNames: ["templates/*/template.yaml"],
+            semanticCommitType: "fix",
+        },
+        {
+            matchManagers: ["custom.regex"],
+            matchFileNames: ["templates/*/template.yaml"],
+            matchUpdateTypes: ["major"],
+            semanticCommitType: "feat",
+        },
+    ],
 }

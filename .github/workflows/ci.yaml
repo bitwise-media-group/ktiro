@@ -7,6 +7,15 @@
 # of the toolchain submodule at .mise/ maps those onto package.json scripts, on
 # the shared bun pin.
 #
+# The templates job renders every template under templates/ the way a tenant
+# receives it (baseline vendored, each example's inputs, and again with a
+# longer tenant org) and lints the renders with the toolchain, so no change,
+# least of all a Renovate bump of a template's baseline.ref, can release a
+# template whose renders fail their own CI (.github/scripts/template-check.sh).
+# It then packs each template exactly as the release workflow's
+# publish-templates job does, with `ktiro template publish --dry-run`, which
+# builds and packs but pushes and signs nothing.
+#
 # The reusable workflow is pinned to a full commit SHA (tag in the comment) so a
 # moved tag can never change what runs; Renovate keeps the pin fresh.
 name: Continuous Integration
@@ -22,4 +31,33 @@ permissions:
 
 jobs:
     ci:
-        uses: bitwise-media-group/github-workflows/.github/workflows/ci.yaml@1fffd7094bbe0c7bb0c2c6019b14494db0cbf915 # v8.4.0
+        uses: bitwise-media-group/github-workflows/.github/workflows/ci.yaml@8227860743622e23d8ed2bc059841bedac2e668f # v8.5.0
+
+    templates:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+                  submodules: true # the toolchain at .mise/ pins the linters and yq
+
+            - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+              with:
+                  version: v2026.11.14
+
+            - name: Build the ktiro CLI
+              run: mise exec -- go build -o "$RUNNER_TEMP/ktiro" ./cmd/ktiro
+
+            - name: Render and lint every template
+              run: mise exec -- .github/scripts/template-check.sh "$RUNNER_TEMP/ktiro"
+
+            - name: Pack every template as publishing would
+              run: |
+                  set -euo pipefail
+                  revision="$(git rev-parse HEAD)"
+                  for dir in templates/*/; do
+                      name="$(basename "$dir")"
+                      "$RUNNER_TEMP/ktiro" template publish --dry-run --mode edge --from-dir "$dir" \
+                          --repository "registry.invalid/templates/$name" --version 0.0.0 --revision "$revision" \
+                          --source "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+                  done
