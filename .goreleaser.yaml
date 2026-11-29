@@ -140,20 +140,16 @@ binary_signs:
 # and API key arrive as env from the reusable release workflow, from the org
 # secrets shared by every open-source repo that notarizes (release.yaml passes
 # them as the macos-* secrets).
-# enabled: only when MACOS_SIGN_P12 is set (goreleaser's isEnvSet treats the
-# empty value the reusable workflow passes for an absent secret as unset), in
-# a release and a snapshot alike, so `mise run snapshot` stays offline and a
-# local end-to-end test is one env export away. This is looser than patchy's
-# '{{ or (not .IsSnapshot) (isEnvSet "MACOS_SIGN_P12") }}', which fails any
-# real release without the secrets: here a release without them ships its
-# darwin binaries unsigned by Apple (still covered by the build-provenance
-# attestation over checksums.txt, and runnable when mise downloads them, since
-# a download outside a browser carries no quarantine flag). Once the org's
-# MACOS_* secrets are scoped to this repository, switch to patchy's gate so a
-# published release is never un-notarized.
+# enabled: always for a real release, which therefore fails rather than ship
+# an un-notarized darwin binary if the secrets are missing (the org's MACOS_*
+# secrets are scoped to this repository); for a snapshot only when
+# MACOS_SIGN_P12 is set, so `mise run snapshot` stays offline and a local
+# end-to-end test is one env export away. goreleaser's isEnvSet treats the
+# empty value the reusable workflow passes for an absent secret as unset.
+# This is patchy's gate.
 notarize:
     macos:
-        - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+        - enabled: '{{ or (not .IsSnapshot) (isEnvSet "MACOS_SIGN_P12") }}'
           ids: [ktiro-darwin]
           sign:
               certificate: "{{ .Env.MACOS_SIGN_P12 }}"
@@ -214,6 +210,35 @@ changelog:
           order: 400
         - title: Other Work
           order: 9999
+
+# The Homebrew cask in bitwise-media-group/homebrew-tap, as patchy publishes
+# its own: `brew install bitwise-media-group/tap/ktiro`. Tenants' repositories
+# install ktiro through mise (the intents template pins it), so the cask is
+# for people.
+homebrew_casks:
+    - name: ktiro
+      ids: [ktiro]
+      binaries: [ktiro]
+      homepage: https://github.com/bitwise-media-group/ktiro
+      description: Lint and scaffold ktiro records, and render, update and publish its templates, from the terminal
+      # skip the tap push for snapshots and prereleases; publish on real tags
+      skip_upload: auto
+      repository:
+          owner: bitwise-media-group
+          name: homebrew-tap
+          # The cask lands as a pull request from bot/ktiro-<tag> (bot/** is exempt
+          # from the org fork-only ruleset), never a push to main: the reusable
+          # release workflow merges it only after it publishes the draft release,
+          # so the tap never points at assets that do not exist yet. The token is
+          # a short-lived FF Merge App token the workflow mints for the tap alone.
+          branch: bot/ktiro-{{ .Tag }}
+          token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+          pull_request:
+              enabled: true
+              base:
+                  owner: bitwise-media-group
+                  name: homebrew-tap
+                  branch: main
 
 release:
     github:
