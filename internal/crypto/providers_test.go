@@ -112,7 +112,17 @@ type fakeCloudKMS struct {
 
 	mu       sync.Mutex
 	versions map[string][]tink.AEAD
+	// corrupt makes responses fail Cloud KMS's integrity checks, as if damaged in transit.
+	corrupt string
 }
+
+// Corruptions corrupt can name.
+const (
+	corruptRequest    = "request"    // Encrypt reports the request's checksums unverified
+	corruptCiphertext = "ciphertext" // Encrypt returns a ciphertext checksum that does not match
+	corruptName       = "name"       // Encrypt reports another key
+	corruptPlaintext  = "plaintext"  // Decrypt returns a plaintext checksum that does not match
+)
 
 var castagnoli = crc32.MakeTable(crc32.Castagnoli)
 
@@ -151,13 +161,22 @@ func (f *fakeCloudKMS) Encrypt(_ context.Context, req *kmspb.EncryptRequest) (*k
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	ct = append([]byte{byte(len(vs))}, ct...)
-	return &kmspb.EncryptResponse{
+	resp := &kmspb.EncryptResponse{
 		Name:                    fmt.Sprintf("%s/cryptoKeyVersions/%d", req.GetName(), len(vs)),
 		Ciphertext:              ct,
 		CiphertextCrc32C:        crc(ct),
 		VerifiedPlaintextCrc32C: true,
 		VerifiedAdditionalAuthenticatedDataCrc32C: true,
-	}, nil
+	}
+	switch f.corrupt {
+	case corruptRequest:
+		resp.VerifiedPlaintextCrc32C = false
+	case corruptCiphertext:
+		resp.CiphertextCrc32C = crc(append(ct, 0))
+	case corruptName:
+		resp.Name = "projects/p/locations/l/keyRings/r/cryptoKeys/other/cryptoKeyVersions/1"
+	}
+	return resp, nil
 }
 
 func (f *fakeCloudKMS) Decrypt(_ context.Context, req *kmspb.DecryptRequest) (*kmspb.DecryptResponse, error) {
@@ -170,6 +189,9 @@ func (f *fakeCloudKMS) Decrypt(_ context.Context, req *kmspb.DecryptRequest) (*k
 	pt, err := vs[ct[0]-1].Decrypt(ct[1:], req.GetAdditionalAuthenticatedData())
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	if f.corrupt == corruptPlaintext {
+		return &kmspb.DecryptResponse{Plaintext: pt, PlaintextCrc32C: crc(append(pt, 0))}, nil
 	}
 	return &kmspb.DecryptResponse{Plaintext: pt, PlaintextCrc32C: crc(pt)}, nil
 }
@@ -198,7 +220,6 @@ func newFakeGCPKMS(t *testing.T, keys ...string) (*GCPKMS, *fakeCloudKMS) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Both clients share conn, so the second Close reports it closed.
 	t.Cleanup(func() { _ = p.Close() })
 	return p, fake
 }
@@ -238,5 +259,35 @@ func TestGCPKMS(t *testing.T) {
 	}
 	if _, err := p.KEK(ctx, "awskms://alias/a?region=eu-west-2"); !errors.Is(err, ErrUnsupportedKeyURI) {
 		t.Errorf("GCPKMS opened an awskms key: %v", err)
+	}
+}
+
+// TestGCPKMSIntegrity checks the KEK refuses every response Cloud KMS's
+// data-integrity guidance says to distrust.
+func TestGCPKMSIntegrity(t *testing.T) {
+	const name = "projects/p/locations/europe-west2/keyRings/ktiro/cryptoKeys/tenant-a"
+	for _, corrupt := range []string{corruptRequest, corruptCiphertext, corruptName, corruptPlaintext} {
+		t.Run(corrupt, func(t *testing.T) {
+			p, fake := newFakeGCPKMS(t, name)
+			kek, err := p.KEK(context.Background(), "gcpkms://"+name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ct, err := kek.Encrypt([]byte("dek"), []byte("ad"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			fake.mu.Lock()
+			fake.corrupt = corrupt
+			fake.mu.Unlock()
+			if corrupt == corruptPlaintext {
+				_, err = kek.Decrypt(ct, []byte("ad"))
+			} else {
+				_, err = kek.Encrypt([]byte("dek"), []byte("ad"))
+			}
+			if !errors.Is(err, errKMSIntegrity) {
+				t.Fatalf("got %v, want errKMSIntegrity", err)
+			}
+		})
 	}
 }
