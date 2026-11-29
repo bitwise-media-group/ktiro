@@ -6,10 +6,10 @@ already point their `.gitmodules` at `https://github.com/<org>/toolchain.git`, a
 repository. The library's contract is the mise task set `lint`, `build`, `test`, `e2e`, `docs-build` and `release`,
 which is why it stays neutral about the build system.
 
-The template has no files of its own. It is the bitwise [toolchain] at `baseline.ref` (`v4.2.0`), vendored into
-`baseline/` at build time, with the references that should become the tenant's own rewritten. When Renovate bumps
-`baseline.ref`, this package alone releases, and every tenant receives the new library as a three-way update of their
-toolchain repository, which keeps their own changes.
+The template has no files of its own. It is the bitwise [toolchain] at the `baseline.ref` its `template.yaml` pins,
+vendored into `baseline/` at build time, with the references that should become the tenant's own rewritten. When
+Renovate bumps `baseline.ref`, this package alone releases, and every tenant receives the new library as a three-way
+update of their toolchain repository, which keeps their own changes.
 
 The bitwise-media-group tenant adopts the real repository instead of rendering it. For
 [its inputs](examples/bitwise-media-group.yaml) every rewrite is the identity, so the render is the baseline exactly

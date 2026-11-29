@@ -9,9 +9,10 @@ Every reusable workflow runs only the toolchain's contract tasks (`mise run lint
 `release`), so the toolchain stays neutral about the build system. `buildSystem: github-actions` names the one this
 template targets, and other build systems get sibling templates.
 
-The template has no files of its own. It is the bitwise [github-workflows] at `baseline.ref` (`v8.5.0`), vendored into
-`baseline/` at build time, with the references that should become the tenant's own rewritten. When Renovate bumps
-`baseline.ref`, this package alone releases, and every tenant receives the new workflows as a three-way update.
+The template has no files of its own. It is the bitwise [github-workflows] at the `baseline.ref` its `template.yaml`
+pins, vendored into `baseline/` at build time, with the references that should become the tenant's own rewritten. When
+Renovate bumps `baseline.ref`, this package alone releases, and every tenant receives the new workflows as a three-way
+update.
 
 The `security/` triage reports are not delivered: they record bitwise's own findings in the upstream repository, so
 [`baseline.exclude`](../../docs/records/template.md) keeps them out of the vendored baseline, and so out of the artifact
