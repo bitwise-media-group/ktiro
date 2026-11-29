@@ -9,34 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
+	"github.com/bitwise-media-group/ktiro/internal/oci"
+	"github.com/bitwise-media-group/ktiro/internal/oci/ocitest"
 	"github.com/bitwise-media-group/ktiro/internal/template"
 )
-
-func TestTemplateStubs(t *testing.T) {
-	tests := []struct {
-		args      []string
-		milestone string
-	}{
-		{[]string{"template", "update", "--channel", "stable"}, "M2"},
-		{[]string{"template", "pull"}, "M2"},
-		{[]string{"template", "verify"}, "M2"},
-		{[]string{"template", "build"}, "M2"},
-	}
-	for _, tt := range tests {
-		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
-			_, err := execute(t, tt.args...)
-			assertNotImplemented(t, err, "ktiro template "+tt.args[1], tt.milestone)
-		})
-	}
-}
-
-func TestTemplateUpdateSourcesAreExclusive(t *testing.T) {
-	_, err := execute(t, "template", "update", "--from-dir", ".", "--channel", "stable")
-	if err == nil || !strings.Contains(err.Error(), "none of the others can be") {
-		t.Errorf("error = %v, want a mutually-exclusive flags error", err)
-	}
-}
 
 // writeTree writes path -> content files under dir.
 func writeTree(t *testing.T, dir string, files map[string]string) {
@@ -92,20 +70,6 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-func TestTemplateRender(t *testing.T) {
-	_, target := rendered(t)
-	if got := readFile(t, filepath.Join(target, "README.md")); got != "# acme\n" {
-		t.Errorf("README.md = %q, want it rendered", got)
-	}
-	lock, err := template.ReadLock(target)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if e, ok := lock.Entry("app"); !ok || e.Version != "1.0.0" || e.Inputs["org"] != "acme" {
-		t.Errorf("lock entry = %+v, %v; want app@1.0.0 with the inputs", e, ok)
-	}
-}
-
 func TestTemplateErrors(t *testing.T) {
 	base, target := rendered(t)
 	next := templateDir(t, "1.1.0", "a\nb\nC\n")
@@ -149,84 +113,89 @@ func TestTemplateErrors(t *testing.T) {
 	}
 }
 
-func TestTemplateDiff(t *testing.T) {
-	tests := []struct {
-		name     string
-		withBase bool
-		want     string
-	}{
-		{"three-way keeps the local edit", true, "@@ -1,3 +1,3 @@\n mine\n b\n-c\n+C\n"},
-		{"two-way shows the drift from next", false, "@@ -1,3 +1,3 @@\n-mine\n+a\n b\n-c\n+C\n"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			base, target := rendered(t)
-			next := templateDir(t, "1.1.0", "a\nb\nC\n")
-			writeTree(t, target, map[string]string{"a.txt": "mine\nb\nc\n"})
-			args := []string{"template", "diff", "--from-dir", next, target}
-			if tt.withBase {
-				args = append(args, "--base-dir", base)
-			}
-			out, err := execute(t, args...)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !strings.Contains(out, "--- a/a.txt\n+++ b/a.txt\n") {
-				t.Errorf("diff has no a.txt header:\n%s", out)
-			}
-			if !strings.Contains(out, tt.want) {
-				t.Errorf("diff =\n%s\nwant it to contain\n%s", out, tt.want)
-			}
-			if got := readFile(t, filepath.Join(target, "a.txt")); got != "mine\nb\nc\n" {
-				t.Errorf("diff wrote to the target: a.txt = %q", got)
-			}
-		})
+// writeInputs writes an inputs document and returns its path.
+func writeInputs(t *testing.T, doc string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "inputs.yaml")
+	writeTree(t, filepath.Dir(p), map[string]string{"inputs.yaml": doc})
+	return p
+}
+
+// valueMetricDir is version 1.1.0 of the templateDir template, adding a
+// required valueMetric input that policy.md renders.
+func valueMetricDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	writeTree(t, dir, map[string]string{
+		"template.yaml": "apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
+			"metadata: {name: app, version: 1.1.0}\n" +
+			"inputs: {type: object, required: [org, valueMetric], " +
+			"properties: {org: {type: string}, valueMetric: {type: string}}}\n" +
+			"render: [README.md, policy.md]\n",
+		"files/README.md": "# {{ .Org }}\n",
+		"files/policy.md": "value metric: {{ .ValueMetric }}\n",
+		"files/a.txt":     "a\nb\nc\n",
+	})
+	return dir
+}
+
+// appTree is the template the OCI tests publish; its tag gives its version.
+func appTree(a string) fstest.MapFS {
+	return fstest.MapFS{
+		"template.yaml": {Data: []byte("apiVersion: ktiro.bitwisemedia.uk/v1alpha1\nkind: Template\n" +
+			"metadata: {name: app}\n" +
+			"inputs: {type: object, required: [org], properties: {org: {type: string}}}\n" +
+			"render: [README.md]\n")},
+		"files/README.md": {Data: []byte("# {{ .Org }}\n")},
+		"files/a.txt":     {Data: []byte(a)},
 	}
 }
 
-func TestTemplateUpdate(t *testing.T) {
+// Tags the OCI tests publish under.
+const (
+	edgeOne = "1.0.0-edge.20261101000000.g1111111"
+	edgeTwo = "1.1.0-edge.20261102000000.g2222222"
+)
+
+// ociRegistry is a registry with app's v1.0.0 (promoted from its edge
+// build) and a newer edge build, key-signed, plus an unsigned artifact tagged "unsigned". It
+// returns the repository, the flags that reach and trust it, and the
+// artifacts' digests by tag.
+func ociRegistry(t *testing.T) (oci.Reference, []string, map[string]string) {
+	t.Helper()
+	key := ocitest.NewKey(t)
+	pub := filepath.Join(t.TempDir(), "cosign.pub")
+	writeTree(t, filepath.Dir(pub), map[string]string{"cosign.pub": string(key.PublicKeyPEM(t))})
+	ref, err := oci.ParseReference("oci://" + ocitest.Registry(t, true) + "/templates/app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := ocitest.Client()
+	tag := func(tag string) oci.Reference { r := ref; r.Tag = tag; return r }
+	digests := map[string]string{}
+	digests[edgeOne] = ocitest.Publish(t, c, tag(edgeOne), appTree("a\nb\nc\n"), key).Digest.String()
+	digests["v1.0.0"] = ocitest.Tag(t, c, ref, appTree("a\nb\nc\n"), "v1.0.0").Digest.String()
+	digests[edgeTwo] = ocitest.Publish(t, c, tag(edgeTwo), appTree("a\nb\nC\n"), key).Digest.String()
+	digests["unsigned"] = ocitest.Publish(t, c, tag("unsigned"), appTree("unsigned\n"), nil).Digest.String()
+	return ref, []string{"--plain-http", "--key", pub}, digests
+}
+
+func TestOCIFlagsIdentity(t *testing.T) {
 	tests := []struct {
-		name      string
-		edit      string
-		wantA     string
-		wantOut   string
-		conflicts []string
+		name  string
+		flags ociFlags
+		want  oci.Identity
 	}{
-		{"clean", "mine\nb\nc\n", "mine\nb\nC\n", "modified\ta.txt\n", nil},
-		{
-			"conflict", "a\nb\nmine\n",
-			"a\nb\n<<<<<<< current\nmine\n||||||| base app@1.0.0\nc\n=======\nC\n>>>>>>> next app@1.1.0\n",
-			"conflict\ta.txt\n", []string{"a.txt"},
-		},
+		{"defaults", ociFlags{}, oci.DefaultIdentity()},
+		{"an exact identity keeps GitHub's issuer", ociFlags{identity: "https://x"},
+			oci.Identity{Subject: "https://x", Issuer: oci.GitHubIssuer}},
+		{"both regexps", ociFlags{identityRegexp: "^a$", issuerRegexp: "^b$"},
+			oci.Identity{SubjectRegexp: "^a$", IssuerRegexp: "^b$"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			base, target := rendered(t)
-			next := templateDir(t, "1.1.0", "a\nb\nC\n")
-			writeTree(t, target, map[string]string{"a.txt": tt.edit})
-			out, err := execute(t, "template", "update", "--from-dir", next, "--base-dir", base, target)
-			if tt.conflicts == nil && err != nil {
-				t.Fatalf("update: %v", err)
-			}
-			if tt.conflicts != nil {
-				var coded interface{ ExitCode() int }
-				if !errors.Is(err, ErrConflict) || !errors.As(err, &coded) || coded.ExitCode() != ExitConflict {
-					t.Fatalf("error = %v, want ErrConflict with exit code %d", err, ExitConflict)
-				}
-			}
-			if out != tt.wantOut {
-				t.Errorf("output = %q, want %q", out, tt.wantOut)
-			}
-			if got := readFile(t, filepath.Join(target, "a.txt")); got != tt.wantA {
-				t.Errorf("a.txt = %q, want %q", got, tt.wantA)
-			}
-			lock, err := template.ReadLock(target)
-			if err != nil {
-				t.Fatal(err)
-			}
-			e, _ := lock.Entry("app")
-			if e.Version != "1.1.0" || strings.Join(e.Conflicts, ",") != strings.Join(tt.conflicts, ",") {
-				t.Errorf("lock entry = %+v, want 1.1.0 with conflicts %v", e, tt.conflicts)
+			if got := tt.flags.identityFromFlags(); got != tt.want {
+				t.Errorf("identity = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

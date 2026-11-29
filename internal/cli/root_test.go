@@ -5,7 +5,6 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 )
@@ -23,19 +22,6 @@ func execute(t *testing.T, args ...string) (string, error) {
 	root.SetArgs(args)
 	err := root.ExecuteContext(context.Background())
 	return out.String(), err
-}
-
-// assertNotImplemented checks that a stub returned ErrNotImplemented and
-// that its message names the command and the milestone delivering it.
-func assertNotImplemented(t *testing.T, err error, path, milestone string) {
-	t.Helper()
-	if !errors.Is(err, ErrNotImplemented) {
-		t.Fatalf("error = %v, want ErrNotImplemented", err)
-	}
-	want := path + ": not implemented yet (" + milestone + ")"
-	if err.Error() != want {
-		t.Errorf("error = %q, want %q", err.Error(), want)
-	}
 }
 
 func TestVersion(t *testing.T) {
@@ -65,6 +51,7 @@ func TestCommandTree(t *testing.T) {
 		{"template", "pull"},
 		{"template", "verify"},
 		{"template", "build"},
+		{"template", "publish"},
 	} {
 		cmd, rest, err := root.Find(path)
 		if err != nil || len(rest) != 0 || cmd.Name() != path[len(path)-1] {
@@ -85,7 +72,10 @@ func TestRun(t *testing.T) {
 		{"unknown flag is a usage error", []string{"--bogus"}, ExitUsage, "Run 'ktiro --help' for usage."},
 		{"extra argument is a usage error", []string{"version", "extra"}, ExitUsage, "unknown command"},
 		{"too many paths is a usage error", []string{"lint", "a", "b"}, ExitUsage, "accepts at most 1 arg"},
-		{"stub is a runtime failure", []string{"template", "verify", "x"}, ExitError, "not implemented yet (M2)"},
+		{
+			"runtime failure", []string{"template", "verify", "127.0.0.1:1/t/x:v1", "--plain-http"},
+			ExitError, "error: resolve",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -8,6 +8,5 @@
 // newXxxCmd(*Options) *cobra.Command constructor, so a command can be
 // replaced by rewriting its file alone: lint.go (ktiro lint), new.go (ktiro
 // new intent), template.go (the ktiro template group) and version.go (ktiro
-// version). Commands that have not landed yet return ErrNotImplemented,
-// naming the roadmap milestone that delivers them.
+// version).
 package cli

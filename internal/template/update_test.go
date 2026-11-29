@@ -286,7 +286,7 @@ func TestUpdateErrors(t *testing.T) {
 		{"different templates", renamed, next, "base template is renamed but next is app", nil},
 		{"inputs invalid for next", base, mapSource(minimalManifest("app",
 			"inputs: {type: object, required: [region]}"), map[string]string{"files/a.txt": "a\n"}),
-			"missing property 'region'", ErrInvalidInputs},
+			"region: missing", ErrInvalidInputs},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

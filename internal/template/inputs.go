@@ -8,9 +8,15 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
+	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 )
 
 // ErrInvalidInputs reports inputs that do not satisfy the template's
@@ -87,6 +93,85 @@ func (t *Template) ValidateInputs(in Inputs) error {
 		return fmt.Errorf("%w: %w", ErrInvalidInputs, err)
 	}
 	return nil
+}
+
+// MergeInputs returns over deep-merged onto base: objects merge key by key,
+// recursively, and any other value in over (a scalar, a list, null)
+// replaces base's. Neither argument is modified.
+func MergeInputs(base, over Inputs) Inputs {
+	return Inputs(mergeObject(base, over))
+}
+
+// mergeObject merges two objects as MergeInputs does.
+func mergeObject(base, over map[string]any) map[string]any {
+	out := make(map[string]any, len(base)+len(over))
+	maps.Copy(out, base)
+	for k, v := range over {
+		if vo, ok := asObject(v); ok {
+			if bo, ok := asObject(out[k]); ok {
+				out[k] = mergeObject(bo, vo)
+				continue
+			}
+			out[k] = mergeObject(nil, vo) // a copy, so the result shares nothing with over
+			continue
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// asObject returns v as an object, whichever map type holds it.
+func asObject(v any) (map[string]any, bool) {
+	switch x := v.(type) {
+	case map[string]any:
+		return x, true
+	case Inputs:
+		return x, true
+	}
+	return nil, false
+}
+
+// InputProblems lists where err, an [ErrInvalidInputs], says the inputs
+// fail their schema: one "<path>: <problem>" per failure, paths dotted
+// from the document root (tenant.org), sorted. It returns nil when err
+// carries no schema validation error.
+func InputProblems(err error) []string {
+	var ve *jsonschema.ValidationError
+	if !errors.As(err, &ve) {
+		return nil
+	}
+	var out []string
+	var walk func(*jsonschema.ValidationError)
+	walk = func(e *jsonschema.ValidationError) {
+		if len(e.Causes) > 0 {
+			for _, c := range e.Causes {
+				walk(c)
+			}
+			return
+		}
+		if req, ok := e.ErrorKind.(*kind.Required); ok {
+			for _, m := range req.Missing {
+				out = append(out, inputPath(append(slices.Clone(e.InstanceLocation), m))+": missing")
+			}
+			return
+		}
+		msg := ""
+		if u := e.BasicOutput(); u != nil && u.Error != nil {
+			msg = u.Error.String()
+		}
+		out = append(out, inputPath(e.InstanceLocation)+": "+msg)
+	}
+	walk(ve)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// inputPath dots an instance location; the root is "(inputs)".
+func inputPath(loc []string) string {
+	if len(loc) == 0 {
+		return "(inputs)"
+	}
+	return strings.Join(loc, ".")
 }
 
 // exposed returns the inputs as templates see them: the first letter of

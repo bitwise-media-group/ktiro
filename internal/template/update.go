@@ -81,13 +81,17 @@ func (r *Result) Conflicts() []string {
 // must match it ([ErrBaseMismatch]). A nil base plans a two-way update
 // instead: every file next produces is taken as it is, so the result shows
 // how the target differs from next.
-func Plan(ctx context.Context, base, next Source, in Inputs, targetDir string) (*Result, error) {
+//
+// [WithInputs] supplies inputs next needs that the lock does not have, or
+// changes recorded ones: base still renders with in, the inputs the target
+// was rendered from, and next with the override merged over them.
+func Plan(ctx context.Context, base, next Source, in Inputs, targetDir string, opts ...UpdateOption) (*Result, error) {
 	root, err := os.OpenRoot(targetDir)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = root.Close() }()
-	res, _, err := plan(ctx, base, next, in, root)
+	res, _, err := plan(ctx, base, next, in, root, newUpdateConfig(opts))
 	return res, err
 }
 
@@ -100,8 +104,10 @@ func Plan(ctx context.Context, base, next Source, in Inputs, targetDir string) (
 // The lock entry always moves to next, even with conflicts, and then lists
 // the conflicted paths in its conflicts field: the tree now holds next's
 // changes, so a later update must merge from next, and the list tells
-// tooling and reviewers what is left to resolve.
-func Update(ctx context.Context, base, next Source, in Inputs, targetDir string) (*Result, error) {
+// tooling and reviewers what is left to resolve. With [WithInputs], the
+// entry records the merged inputs next was rendered with.
+func Update(ctx context.Context, base, next Source, in Inputs, targetDir string,
+	opts ...UpdateOption) (*Result, error) {
 	if base == nil {
 		return nil, errors.New("update needs the base template the target was rendered from")
 	}
@@ -110,7 +116,7 @@ func Update(ctx context.Context, base, next Source, in Inputs, targetDir string)
 		return nil, err
 	}
 	defer func() { _ = root.Close() }()
-	res, lock, err := plan(ctx, base, next, in, root)
+	res, lock, err := plan(ctx, base, next, in, root, newUpdateConfig(opts))
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +135,51 @@ func Update(ctx context.Context, base, next Source, in Inputs, targetDir string)
 	return res, nil
 }
 
+// UpdateOption tunes [Plan] and [Update].
+type UpdateOption func(*updateConfig)
+
+// updateConfig is the options applied.
+type updateConfig struct {
+	override Inputs
+}
+
+// newUpdateConfig applies opts.
+func newUpdateConfig(opts []UpdateOption) updateConfig {
+	var cfg updateConfig
+	for _, o := range opts {
+		o(&cfg)
+	}
+	return cfg
+}
+
+// WithInputs deep-merges override over the locked inputs for the next
+// version only ([MergeInputs]): a new required input, or a changed value.
+// The base version keeps rendering with the locked inputs, which is what
+// the target was rendered from, so the change shows up as an upstream
+// change and merges like one.
+func WithInputs(override Inputs) UpdateOption {
+	return func(c *updateConfig) { c.override = override }
+}
+
+// NextInputsError reports inputs that do not satisfy the next template
+// version: typically a version that added a required input the lock cannot
+// have. It wraps [ErrInvalidInputs]; supply the inputs with [WithInputs].
+type NextInputsError struct {
+	// Problems lists each failure as "<path>: <problem>" ([InputProblems]).
+	Problems []string
+	// Err is the validation error.
+	Err error
+}
+
+func (e *NextInputsError) Error() string {
+	if len(e.Problems) == 0 {
+		return "next: " + e.Err.Error()
+	}
+	return "the inputs do not satisfy the next template version: " + strings.Join(e.Problems, "; ")
+}
+
+func (e *NextInputsError) Unwrap() error { return e.Err }
+
 // apply writes one file's merge result.
 func apply(root *os.Root, f FileResult) error {
 	switch {
@@ -142,8 +193,15 @@ func apply(root *os.Root, f FileResult) error {
 
 // plan renders both versions and merges them file by file against root. It
 // also returns the target's lock, for Update to write.
-func plan(ctx context.Context, base, next Source, in Inputs, root *os.Root) (*Result, *Lock, error) {
-	nr, err := Render(ctx, next, in)
+func plan(ctx context.Context, base, next Source, in Inputs, root *os.Root, cfg updateConfig) (*Result, *Lock, error) {
+	nextIn := in
+	if cfg.override != nil {
+		nextIn = MergeInputs(in, cfg.override)
+	}
+	nr, err := Render(ctx, next, nextIn)
+	if errors.Is(err, ErrInvalidInputs) {
+		return nil, nil, &NextInputsError{Problems: InputProblems(err), Err: err}
+	}
 	if err != nil {
 		return nil, nil, err
 	}

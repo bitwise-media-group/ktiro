@@ -28,10 +28,6 @@ const (
 	ExitUsage = 2
 )
 
-// ErrNotImplemented is returned by commands whose roadmap milestone has not
-// landed yet. Match it with errors.Is.
-var ErrNotImplemented = errors.New("not implemented yet")
-
 // Options carries the state shared by the whole command tree. One instance
 // is built per process (or per test) and handed to every constructor.
 type Options struct {
@@ -40,16 +36,6 @@ type Options struct {
 	// caller might pipe; narration goes to ErrOut.
 	Out    io.Writer
 	ErrOut io.Writer
-}
-
-// notImplemented is the error a stub command returns: the command path, then
-// ErrNotImplemented, then the milestone that delivers it, e.g. "ktiro lint:
-// not implemented yet (M1)". It hangs off Options so a stub's constructor has
-// the same signature as the real command that replaces it.
-//
-//nolint:unparam // only M2 stubs remain today; later milestones add their own.
-func (*Options) notImplemented(cmd *cobra.Command, milestone string) error {
-	return fmt.Errorf("%s: %w (%s)", cmd.CommandPath(), ErrNotImplemented, milestone)
 }
 
 // NewRoot builds the ktiro command tree against opts.
