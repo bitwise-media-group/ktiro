@@ -1,11 +1,20 @@
 # Copyright 2026 BitWise Media Group Ltd
 # SPDX-License-Identifier: MIT
 #
-# The google tree (what the seed applies on GKE): the cloud-neutral core plus
-# the GKE Gateway's health check. ktiro holds no cloud identity, so nothing
-# here names a Google service account.
+# The google tree (what the seed applies on GKE): the cloud-neutral core,
+# the GKE Gateway's health check, and the database plumbing in the google
+# dialect - the password syncs from Secret Manager and the ServiceAccount
+# they run as. The database-cnpg component rides along inert: it renders
+# nothing unless the seed sets KTIRO_DATABASE_PROVIDER=cnpg, as do the
+# password syncs unless a database is configured at all, so the prototype
+# deploys exactly as before. The ktiro server itself still holds no cloud
+# identity.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../common
   - health-check.yaml
+  - service-accounts.yaml
+  - resourceset-database-secrets.yaml
+components:
+  - ../components/database-cnpg

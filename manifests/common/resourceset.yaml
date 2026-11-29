@@ -13,6 +13,38 @@
 #     Public: there is deliberately no DexClient - the prototype carries demo
 #     data only, so it can be shown from anywhere without a sign-in.
 #
+# The database connection (docs/adr/0004): with KTIRO_DATABASE_PROVIDER
+# set (cnpg now; cloudsql or rds later), the server gets the one connection
+# contract store.ConfigFromEnv reads, whoever provisions the database. The
+# seed variables of the same names fill it, and their defaults are the
+# in-cluster CNPG cluster's (../components/database-cnpg):
+#
+#   KTIRO_DATABASE_HOST      ktiro-db-rw.ktiro.svc (the primary's Service)
+#   KTIRO_DATABASE_PORT      5432
+#   KTIRO_DATABASE_NAME      ktiro
+#   KTIRO_DATABASE_SSLMODE   verify-full
+#   KTIRO_DATABASE_AUTH      password (gcp-iam, aws-iam later)
+#   KTIRO_DATABASE_USER      ktiro_app
+#   KTIRO_DATABASE_MIGRATOR_USER  ktiro_migrator
+#
+# and three Secret references, mounted as files rather than env so a
+# password never shows in the pod spec:
+#
+#   KTIRO_DATABASE_ROOT_CA_SECRET  ktiro-db-ca, key ca.crt only (the CNPG
+#     CA Secret also holds the CA key, which is never projected)
+#     -> KTIRO_DATABASE_ROOT_CA_FILE
+#   KTIRO_DATABASE_PASSWORD_SECRET  ktiro-database-ktiro-app, key password
+#     -> KTIRO_DATABASE_PASSWORD_FILE
+#   KTIRO_DATABASE_MIGRATOR_PASSWORD_SECRET  ktiro-database-ktiro-migrator
+#     -> KTIRO_DATABASE_MIGRATOR_PASSWORD_FILE
+#
+# The password Secrets are synced from the cloud's secret manager by the
+# tree (../google/resourceset-database-secrets.yaml) in every mode; with
+# gcp-iam or aws-iam neither is mounted. ROOT_CA_SECRET=none mounts no CA
+# (a managed service whose CA is in the image's trust store; an empty value
+# would only select the default). Unset, the
+# provider is none: no database, and the pod spec is the prototype's.
+#
 # Why a resourcesTemplate rather than plain objects: the image tag comes from
 # the ktiro-image provider (input-provider.yaml), so a new edge build rolls
 # the server on the next reconcile with no change here. A provider that finds
@@ -32,7 +64,12 @@ spec:
   inputsFrom:
     - kind: ResourceSetInputProvider
       name: ktiro-image
+  # Compared inline, not via spec.inputs: inputsFrom already supplies the
+  # inputs, and static ones would be flattened in beside them.
   resourcesTemplate: |
+    << $db := ne "${KTIRO_DATABASE_PROVIDER:=none}" "none" >>
+    << $password := eq "${KTIRO_DATABASE_AUTH:=password}" "password" >>
+    << $ca := ne "${KTIRO_DATABASE_ROOT_CA_SECRET:=ktiro-db-ca}" "none" >>
     ---
     apiVersion: v1
     kind: ServiceAccount
@@ -70,6 +107,10 @@ spec:
             runAsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
+            << if $db >>
+            # the database Secrets mount group-readable (0440) to this group
+            fsGroup: 65532
+            << end >>
           topologySpreadConstraints:
             - maxSkew: 1
               topologyKey: kubernetes.io/hostname
@@ -84,6 +125,32 @@ spec:
               env:
                 - name: PORT
                   value: "8080"
+                << if $db >>
+                - name: KTIRO_DATABASE_HOST
+                  value: << "${KTIRO_DATABASE_HOST:=ktiro-db-rw.ktiro.svc}" | quote >>
+                - name: KTIRO_DATABASE_PORT
+                  value: << "${KTIRO_DATABASE_PORT:=5432}" | quote >>
+                - name: KTIRO_DATABASE_NAME
+                  value: << "${KTIRO_DATABASE_NAME:=ktiro}" | quote >>
+                - name: KTIRO_DATABASE_SSLMODE
+                  value: << "${KTIRO_DATABASE_SSLMODE:=verify-full}" | quote >>
+                - name: KTIRO_DATABASE_AUTH
+                  value: << "${KTIRO_DATABASE_AUTH:=password}" | quote >>
+                - name: KTIRO_DATABASE_USER
+                  value: << "${KTIRO_DATABASE_USER:=ktiro_app}" | quote >>
+                - name: KTIRO_DATABASE_MIGRATOR_USER
+                  value: << "${KTIRO_DATABASE_MIGRATOR_USER:=ktiro_migrator}" | quote >>
+                << if $ca >>
+                - name: KTIRO_DATABASE_ROOT_CA_FILE
+                  value: /etc/ktiro/database/ca/ca.crt
+                << end >>
+                << if $password >>
+                - name: KTIRO_DATABASE_PASSWORD_FILE
+                  value: /etc/ktiro/database/app/password
+                - name: KTIRO_DATABASE_MIGRATOR_PASSWORD_FILE
+                  value: /etc/ktiro/database/migrator/password
+                << end >>
+                << end >>
               ports:
                 - name: http
                   containerPort: 8080
@@ -109,6 +176,50 @@ spec:
                 readOnlyRootFilesystem: true
                 capabilities:
                   drop: ["ALL"]
+              << if and $db (or $ca $password) >>
+              volumeMounts:
+                << if $ca >>
+                - name: database-ca
+                  mountPath: /etc/ktiro/database/ca
+                  readOnly: true
+                << end >>
+                << if $password >>
+                - name: database-app
+                  mountPath: /etc/ktiro/database/app
+                  readOnly: true
+                - name: database-migrator
+                  mountPath: /etc/ktiro/database/migrator
+                  readOnly: true
+                << end >>
+              << end >>
+          << if and $db (or $ca $password) >>
+          volumes:
+            << if $ca >>
+            - name: database-ca
+              secret:
+                secretName: ${KTIRO_DATABASE_ROOT_CA_SECRET:=ktiro-db-ca}
+                defaultMode: 288 # 0440
+                items:
+                  - key: ca.crt
+                    path: ca.crt
+            << end >>
+            << if $password >>
+            - name: database-app
+              secret:
+                secretName: ${KTIRO_DATABASE_PASSWORD_SECRET:=ktiro-database-ktiro-app}
+                defaultMode: 288 # 0440
+                items:
+                  - key: password
+                    path: password
+            - name: database-migrator
+              secret:
+                secretName: ${KTIRO_DATABASE_MIGRATOR_PASSWORD_SECRET:=ktiro-database-ktiro-migrator}
+                defaultMode: 288 # 0440
+                items:
+                  - key: password
+                    path: password
+            << end >>
+          << end >>
     ---
     apiVersion: v1
     kind: Service

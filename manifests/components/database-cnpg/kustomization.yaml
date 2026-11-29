@@ -1,0 +1,14 @@
+# Copyright 2026 BitWise Media Group Ltd
+# SPDX-License-Identifier: MIT
+#
+# The in-cluster database provisioner: a CloudNativePG cluster for ktiro,
+# kagent and Substrate, one database and one owner role each, with backups
+# through the Barman Cloud plugin. Optional and inert by default: both
+# ResourceSets render nothing unless the seed sets
+# KTIRO_DATABASE_PROVIDER=cnpg, so a tree can include the component on
+# every cluster and the seed alone decides. See README.md.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - resourceset-credentials.yaml
+  - resourceset.yaml
