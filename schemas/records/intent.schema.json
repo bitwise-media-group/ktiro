@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/records/intent.schema.json",
+  "title": "ktiro intent.md frontmatter",
+  "description": "The YAML frontmatter of intents/<id>-<slug>/intent.md in a tenant's intents repository. The body rules (an H1 equal to the title, then ## Request and the optional sections) are checked by `ktiro lint`, not by this schema; see docs/records/intent.md. Fields under $defs/defined become required once the intent's definition gate is approved in hil/, which `ktiro lint` applies on top of this schema. Phase, status, usage, pull requests and criterion results are never stored here: they are derived from hil/ and runs/, or live in PostgreSQL.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "id", "slug", "title", "product", "author"],
+  "properties": {
+    "apiVersion": { "const": "ktiro.bitwisemedia.uk/v1alpha1" },
+    "kind": { "const": "Intent" },
+    "id": {
+      "$ref": "#/$defs/intentID",
+      "description": "Tenant-unique, zero-padded to at least four digits, never reused. `ktiro new intent` takes the highest id plus one; `ktiro lint` rejects duplicates, so a collision between branches fails at pull-request time."
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 60,
+      "description": "Kebab-case; the directory is <id>-<slug>. Immutable once the intent is defined."
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Imperative, one line." },
+    "product": { "$ref": "#/$defs/dnsLabel", "description": "One of the Tenant's spec.products." },
+    "author": {
+      "$ref": "#/$defs/subjectID",
+      "description": "The person who asked for it, or who accepted an agent-raised intent. Never a name or an email: the UI resolves the subject from PostgreSQL."
+    },
+    "contributors": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/subjectID" } },
+    "origin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent"],
+      "description": "Present when an agent raised the intent (operations from production signals, security from scanners, process from HIL friction).",
+      "properties": {
+        "agent": { "$ref": "#/$defs/agentID" },
+        "finding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "id", "rule"],
+          "description": "The scanner signal a security intent was raised from. Alert counts are runtime state and live in PostgreSQL.",
+          "properties": {
+            "source": { "enum": ["github-code-scanning", "wiz", "google-scc", "generic"] },
+            "id": { "type": "string", "minLength": 1 },
+            "rule": { "type": "string", "minLength": 1 },
+            "advisory": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$",
+        "description": "owner/name on the tenant's forge."
+      }
+    },
+    "dependsOn": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/intentID" } },
+    "fastPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent", "reason"],
+      "description": "No functional change (e.g. removing a fully rolled-out flag, a clean template update), so no business review.",
+      "properties": {
+        "parent": { "$ref": "#/$defs/intentID" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "milestone": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Optional roadmap grouping, e.g. M5." },
+    "tags": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/dnsLabel" } },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reason"],
+      "description": "Set by agents, never by people.",
+      "properties": {
+        "kind": { "enum": ["security", "data-integrity", "feature", "bug"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "importance": {
+      "enum": ["low", "normal", "high"],
+      "description": "Set by people: the last tiebreaker after criticality and value."
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "basis", "confidence"],
+      "description": "The estimate in the tenant's single value metric, whose unit policy.md declares.",
+      "properties": {
+        "amount": { "type": "number", "minimum": 0 },
+        "basis": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "sizing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["turns", "contextFit"],
+      "description": "The definer's estimate: agent turns, and the share of one orchestrator context window the intent needs.",
+      "properties": {
+        "turns": { "type": "integer", "minimum": 1 },
+        "contextFit": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+      }
+    },
+    "outcome": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The gradable rubric of what done means. Ids are stable (runs/ grade by id) and unique within the intent, which `ktiro lint` checks. Pass/fail results are never stored here.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "check"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^O[1-9][0-9]*$" },
+          "text": { "type": "string", "minLength": 1 },
+          "check": { "enum": ["grader", "tests", "canary", "benchmark", "human"] }
+        }
+      }
+    },
+    "closed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "reason"],
+      "description": "A terminal decision to stop. Done is derived from the records, never written here.",
+      "properties": {
+        "state": { "enum": ["dropped", "superseded"] },
+        "by": { "$ref": "#/$defs/intentID" },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "if": { "properties": { "state": { "const": "superseded" } } },
+      "then": { "required": ["by"] }
+    }
+  },
+  "$defs": {
+    "intentID": { "type": "string", "pattern": "^[0-9]{4,}$" },
+    "subjectID": {
+      "type": "string",
+      "pattern": "^sub_[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "sub_ followed by a ULID (Crockford base32)."
+    },
+    "dnsLabel": { "type": "string", "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$", "maxLength": 63 },
+    "agentID": {
+      "enum": [
+        "orchestrator",
+        "definer",
+        "planner",
+        "engineering",
+        "review",
+        "security",
+        "operations",
+        "knowledge",
+        "process"
+      ]
+    },
+    "defined": {
+      "description": "Applied by `ktiro lint` on top of the root schema once hil/ records an approved definition gate.",
+      "required": ["repositories", "classification", "importance", "value", "sizing", "outcome"]
+    }
+  }
+}

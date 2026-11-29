@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/records/gate.schema.json",
+  "title": "ktiro hil/NNN-gate.md frontmatter",
+  "description": "A gate: a planned stop at a phase boundary, and the one decision made there on one exact set of bytes. A file is never reused: after changes-requested the agent revises the subject and a new gate opens with a new number, so every approval binds to the bytes the approver saw. An open gate is a file without a decision; upcoming gates are derived and have no file. The controller opens the file through the outbox; a person records the decision through the UI, `ktiro gate`, or a direct commit, and an auto-skip is recorded by the controller citing the policy.md rule. Once decided the file is immutable, which git sync enforces. The conversation around a gate is not kept in git; assignment, reassignment, notifications and wait time live in PostgreSQL. Gates and interruptions share one number sequence per intent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "intent",
+    "number",
+    "gate",
+    "subject",
+    "summary"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "ktiro.bitwisemedia.uk/v1alpha1"
+    },
+    "kind": {
+      "const": "Gate"
+    },
+    "intent": {
+      "type": "string",
+      "pattern": "^[0-9]{4,}$"
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Matches the filename's NNN prefix."
+    },
+    "gate": {
+      "enum": [
+        "intent-accepted",
+        "plan-approved",
+        "ready-for-review",
+        "technically-sound",
+        "results-accepted",
+        "outcome-confirmed"
+      ],
+      "description": "The phase boundary: defining to planning, planning to engineering, engineering to technical, technical to business, business to operate, operate to done."
+    },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "description": "What is being decided, pinned to exact bytes. Per gate (checked by `ktiro lint`): intent-accepted pins intent.md; plan-approved pins plan.md; ready-for-review pins the merge set's pull request heads; technically-sound pins runs/technical.md; results-accepted pins evidence/manifest.yaml (with the dark-deployed version and flag); outcome-confirmed pins runs/operate.md.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo",
+          "commit"
+        ],
+        "properties": {
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?/[A-Za-z0-9._-]+$"
+          },
+          "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+            "description": "A full commit id."
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A file at that commit; omitted when the commit itself is the subject (a pull request head)."
+          },
+          "digest": {
+            "$ref": "#/$defs/digest",
+            "description": "sha256 of the file's bytes; required with path."
+          },
+          "pullRequest": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "For ready-for-review: the pull request whose head is commit."
+          }
+        },
+        "dependentRequired": {
+          "path": [
+            "digest"
+          ],
+          "digest": [
+            "path"
+          ]
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280,
+      "description": "One line for the approver's card."
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result"
+      ],
+      "description": "Added when decided. approved and changes-requested carry the person (by); auto-skipped carries the policy.md rule that allowed it and a copy of the inputs it read (evidence), so the reason survives later policy changes. A single decider per gate; a quorum, if policy.md ever requires one, is added as a list of approvals.",
+      "properties": {
+        "result": {
+          "enum": [
+            "approved",
+            "changes-requested",
+            "auto-skipped"
+          ]
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^sub_[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
+          "description": "<gate>/<rule> in policy.md."
+        },
+        "evidence": {
+          "type": "object",
+          "description": "The values the policy rule read, copied from the subject (for example pSuccess and impact from plan.md's assessment).",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "result": {
+              "enum": [
+                "approved",
+                "changes-requested"
+              ]
+            }
+          },
+          "required": [
+            "by"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "policy"
+                ]
+              },
+              {
+                "required": [
+                  "evidence"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "result": {
+              "const": "auto-skipped"
+            }
+          },
+          "required": [
+            "policy",
+            "evidence"
+          ],
+          "not": {
+            "required": [
+              "by"
+            ]
+          }
+        }
+      ]
+    },
+    "conversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "archive",
+        "digest"
+      ],
+      "description": "Present only when the tenant retains conversations (docs/adr/0008): a tamper-evident pointer to the sealed conversation in the tenant's compliance-hold archive, added in the same commit as the decision. Absent when the tenant does not retain conversations.",
+      "properties": {
+        "archive": {
+          "type": "string",
+          "pattern": "^archive://[a-z0-9]([-a-z0-9]*[a-z0-9])?/[0-9]{4,}/hil/[0-9]{3,}/$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256 of the archived manifest.json."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

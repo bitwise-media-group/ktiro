@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bitwise-media-group/ktiro/schemas/records/interruption.schema.json",
+  "title": "ktiro hil/NNN-interruption.md frontmatter",
+  "description": "An interruption: an agent stopped the flow because it needs a person, and the decision that resolved it. One file per interruption, holding only the question, its options and the final answer (or withdrawal). The conversation that led there is not kept in git: it can be long and can hold personal data, so it lives encrypted per subject in PostgreSQL and is archived to a compliance-hold object store when the interruption resolves. The controller writes the file through the outbox (agents never push); a person records the answer through the UI, `ktiro answer`, or a direct commit. The agent may revise options until the interruption is answered; after that the file is immutable, which git sync enforces. Assignment, reassignment as it ages, notifications and wait time live in PostgreSQL. Interruptions and gates share one number sequence per intent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "intent",
+    "number",
+    "phase",
+    "askedBy",
+    "trigger",
+    "header",
+    "question",
+    "options"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "ktiro.bitwisemedia.uk/v1alpha1"
+    },
+    "kind": {
+      "const": "Interruption"
+    },
+    "intent": {
+      "type": "string",
+      "pattern": "^[0-9]{4,}$"
+    },
+    "number": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Matches the filename's NNN prefix: the highest number in hil/ plus one."
+    },
+    "phase": {
+      "enum": [
+        "defining",
+        "planning",
+        "engineering",
+        "technical",
+        "business",
+        "operate"
+      ]
+    },
+    "askedBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/agentID"
+        },
+        "slice": {
+          "type": "string",
+          "pattern": "^S[1-9][0-9]*$",
+          "description": "The plan slice, when an engineering sub-agent asks."
+        }
+      }
+    },
+    "trigger": {
+      "enum": [
+        "decision-branch",
+        "low-confidence",
+        "clarification",
+        "new-adr"
+      ],
+      "description": "Why the agent stopped. Gates are planned stops and have their own record."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The agent's confidence in its recommendation. Required when trigger is low-confidence."
+    },
+    "header": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "description": "A short label for the card."
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\?$",
+      "description": "One question, ending in a question mark."
+    },
+    "multiSelect": {
+      "type": "boolean",
+      "default": false
+    },
+    "allowOther": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether a free-text answer is accepted instead of, or as well as, the options."
+    },
+    "options": {
+      "$ref": "#/$defs/options",
+      "description": "The current options. The agent may revise them in place until the interruption is answered; git history keeps earlier revisions."
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by"
+      ],
+      "description": "The resolution. choices name labels from options as the file stands; other is free text, accepted when allowOther. At least one of the two is required.",
+      "properties": {
+        "choices": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "other": {
+          "type": "string",
+          "minLength": 1
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "by": {
+          "$ref": "#/$defs/subjectID"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "choices"
+          ],
+          "properties": {
+            "choices": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "required": [
+            "other"
+          ]
+        }
+      ]
+    },
+    "withdrawn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "description": "Set by the agent when it no longer needs an answer, instead of deleting the file.",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "conversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "archive",
+        "digest"
+      ],
+      "description": "Present only when the tenant retains conversations (docs/adr/0008): a tamper-evident pointer to the sealed conversation in the tenant's compliance-hold archive, added in the same commit as the decision. Absent when the tenant does not retain conversations.",
+      "properties": {
+        "archive": {
+          "type": "string",
+          "pattern": "^archive://[a-z0-9]([-a-z0-9]*[a-z0-9])?/[0-9]{4,}/hil/[0-9]{3,}/$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256 of the archived manifest.json."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "const": "low-confidence"
+          }
+        },
+        "required": [
+          "trigger"
+        ]
+      },
+      "then": {
+        "required": [
+          "confidence"
+        ]
+      }
+    },
+    {
+      "not": {
+        "required": [
+          "answer",
+          "withdrawn"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "subjectID": {
+      "type": "string",
+      "pattern": "^sub_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "agentID": {
+      "enum": [
+        "orchestrator",
+        "definer",
+        "planner",
+        "engineering",
+        "review",
+        "security",
+        "operations",
+        "knowledge",
+        "process"
+      ]
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Two to four options; at most one recommended (checked by `ktiro lint`); labels unique.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "description"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "preview": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the option produces: a snippet, a mock-up."
+          },
+          "previewLang": {
+            "type": "string",
+            "pattern": "^[a-z0-9+#-]+$",
+            "description": "The preview's language, for highlighting."
+          }
+        }
+      }
+    }
+  }
+}
