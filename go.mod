@@ -3,7 +3,7 @@ module github.com/bitwise-media-group/ktiro
 go 1.27.4
 
 require (
-	cloud.google.com/go/kms v1.36.0
+	cloud.google.com/go/kms v1.37.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.22
 	github.com/aws/aws-sdk-go-v2/service/kms v1.63.1
 	github.com/bmatcuk/doublestar/v4 v4.10.0
