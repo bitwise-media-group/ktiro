@@ -1,0 +1,23 @@
+intents/0001-h1-mismatch/intent.md:11: error: the H1 must equal the title "The title"
+intents/0002-no-h1/intent.md:11: error: the body must open with the H1 # No H1
+intents/0003-no-request/intent.md:11: error: missing required section ## Request
+intents/0004-unknown-section/intent.md:17: error: unknown section ## Questions: the sections are ## Request, ## Context (optional), ## Out of scope (optional), ## References (optional), in that order
+intents/0005-out-of-order/intent.md:21: error: ## Context is out of order: the sections are ## Request, ## Context (optional), ## Out of scope (optional), ## References (optional), in that order
+intents/0006-duplicate-section/intent.md:17: error: duplicate section ## Request (first at line 13)
+intents/0007-html-comment/intent.md:15: error: an HTML comment: records hold plain, visible text only
+intents/0008-details/intent.md:15: error: a <details> block: records hold plain, visible text only
+intents/0008-details/intent.md:17: error: a <details> block: records hold plain, visible text only
+intents/0009-zero-width/intent.md:15: error: invisible or bidirectional character U+200B, U+E0041: records hold plain, visible text only
+intents/0010-bidi-title/intent.md:6: error: invisible or bidirectional character U+202E: records hold plain, visible text only
+intents/0010-bidi-title/intent.md:11: error: invisible or bidirectional character U+202E: records hold plain, visible text only
+intents/0011-setext/intent.md:11: error: setext headings are not allowed: write it as an ATX heading (# Setext)
+intents/0012-text-before-section/intent.md:13: error: text between the H1 and the first section: put it in a section
+intents/0013-empty-request/intent.md:13: warning: ## Request is empty
+intents/0014-second-h1/intent.md:17: error: a second H1: the body has exactly one, at the top
+intents/0015-plan-body/hil/001-interruption.md:16: error: the H1 must equal the header "Scope"
+intents/0015-plan-body/hil/001-interruption.md:18: error: unknown section ## Discussion: the sections are ## Context (optional), in that order
+intents/0015-plan-body/hil/002-gate.md:15: error: missing required section ## Summary
+intents/0015-plan-body/hil/002-gate.md:15: error: the H1 must equal the gate's name "Plan approved"
+intents/0015-plan-body/plan.md:15: error: missing required section ## Risks
+intents/0015-plan-body/plan.md:15: error: the H1 must be "Plan: Plan body", repeating the intent's title
+intents/0015-plan-body/plan.md:21: error: ## Approach is out of order: the sections are ## Approach, ## Risks, ## Alternatives (optional), in that order

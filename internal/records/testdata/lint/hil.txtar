@@ -1,0 +1,279 @@
+hil/ rules: numbering shared by interruptions and gates, intent ids, slices,
+options and answers, each gate's subject, and conversation pointers (only on
+resolved records, at the record's own archive path).
+-- intents/0001-hil/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: hil
+title: Hil
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: One., check: tests }
+---
+
+# Hil
+
+## Request
+
+Text.
+-- intents/0001-hil/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0001"
+revision: 1
+intentDigest: @digest(intents/0001-hil/intent.md)
+author: { agent: planner }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: 3e1a9c0 }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: One, turns: 1, covers: [O1] }
+assessment: { pSuccess: 0.9, impact: low, reason: Fine. }
+---
+
+# Plan: Hil
+
+## Approach
+
+Text.
+
+## Risks
+
+Text.
+-- intents/0001-hil/hil/001-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0002"
+number: 2
+phase: engineering
+askedBy: { agent: engineering, slice: S7 }
+trigger: decision-branch
+header: Choice
+question: Which?
+multiSelect: false
+allowOther: false
+options:
+  - { label: A, description: First., recommended: true }
+  - { label: A, description: Again., recommended: true }
+  - { label: B, description: Second., recommended: false }
+answer:
+  choices: [A, Nope]
+  other: Something else.
+  by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Choice
+-- intents/0001-hil/hil/001-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 1
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-hil/intent.md
+    digest: @digest(intents/0001-hil/intent.md)
+summary: Pins the wrong file.
+decision:
+  result: auto-skipped
+  policy: intent-accepted/low-impact
+  evidence: { impact: low }
+---
+
+# Plan approved
+
+## Summary
+
+Text.
+-- intents/0001-hil/hil/003-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 3
+gate: ready-for-review
+subject:
+  - repo: bitwise-media-group/ktiro
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-hil/plan.md
+    digest: @digest(intents/0001-hil/plan.md)
+summary: Pins a file, not a pull request.
+---
+
+# Ready for review
+
+## Summary
+
+Text.
+-- intents/0001-hil/hil/004-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 4
+gate: technically-sound
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-hil/runs/technical.md
+    digest: sha256:2222222222222222222222222222222222222222222222222222222222222222
+  - repo: bitwise-media-group/ktiro
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    pullRequest: 4
+summary: A stale subject digest, and a pull request where a file belongs.
+---
+
+# Technically sound
+
+## Summary
+
+Text.
+-- intents/0001-hil/hil/005-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 5
+gate: results-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-hil/evidence/manifest.yaml
+    digest: sha256:3333333333333333333333333333333333333333333333333333333333333333
+summary: The manifest is not in the working tree, so its digest is not compared.
+---
+
+# Results accepted
+
+## Summary
+
+Text.
+-- intents/0001-hil/runs/technical.md --
+Verdicts.
+-- intents/0002-no-plan/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: no-plan
+title: No plan
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# No plan
+
+## Request
+
+Text.
+-- intents/0002-no-plan/hil/001-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0002"
+number: 1
+phase: engineering
+askedBy: { agent: engineering, slice: S1 }
+trigger: clarification
+header: Which
+question: Which one?
+multiSelect: true
+options:
+  - { label: A, description: First. }
+  - { label: B, description: Second. }
+answer: { choices: [A, B], other: Both, by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+---
+
+# Which
+-- intents/0002-no-plan/hil/002-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0002"
+number: 2
+phase: defining
+askedBy: { agent: definer }
+trigger: clarification
+header: Open
+question: Still open?
+options:
+  - { label: A, description: First. }
+  - { label: B, description: Second. }
+conversation: { archive: "archive://bitwise-media-group/0002/hil/002/", digest: "sha256:abababababababababababababababababababababababababababababababab" }
+---
+
+# Open
+-- intents/0002-no-plan/hil/003-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0002"
+number: 3
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0002-no-plan/intent.md
+    digest: @digest(intents/0002-no-plan/intent.md)
+summary: Open, yet it points at an archive.
+conversation: { archive: "archive://bitwise-media-group/0002/hil/003/", digest: "sha256:abababababababababababababababababababababababababababababababab" }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0002-no-plan/hil/004-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0002"
+number: 4
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0002-no-plan/intent.md
+    digest: @digest(intents/0002-no-plan/intent.md)
+summary: Decided, but its archive path names another record.
+decision: { result: changes-requested, by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+conversation: { archive: "archive://bitwise-media-group/0001/hil/003/", digest: "sha256:abababababababababababababababababababababababababababababababab" }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0002-no-plan/hil/005-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0002"
+number: 5
+phase: defining
+askedBy: { agent: definer }
+trigger: clarification
+header: Malformed
+question: Malformed pointer?
+options:
+  - { label: A, description: First. }
+  - { label: B, description: Second. }
+withdrawn: { reason: Moot. }
+conversation: { archive: "s3://bucket/0002/hil/005", digest: "sha256:abababababababababababababababababababababababababababababababab" }
+---
+
+# Malformed

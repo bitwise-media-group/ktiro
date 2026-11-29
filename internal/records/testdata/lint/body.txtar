@@ -1,0 +1,337 @@
+One violation of each body rule per record. The ones in 0009 and 0010 are invisible:
+U+200B in the body, U+202E in the title and U+E0041 (a tag character) in the body.
+-- intents/0001-h1-mismatch/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: h1-mismatch
+title: The title
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Another title
+
+## Request
+
+Text.
+-- intents/0002-no-h1/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: no-h1
+title: No H1
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+## Request
+
+Text.
+-- intents/0003-no-request/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0003"
+slug: no-request
+title: No request
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# No request
+
+## Context
+
+Text.
+-- intents/0004-unknown-section/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0004"
+slug: unknown-section
+title: Unknown section
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Unknown section
+
+## Request
+
+Text.
+
+## Questions
+
+Go to hil/.
+-- intents/0005-out-of-order/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0005"
+slug: out-of-order
+title: Out of order
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Out of order
+
+## Request
+
+Text.
+
+## References
+
+- a
+
+## Context
+
+Text.
+-- intents/0006-duplicate-section/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0006"
+slug: duplicate-section
+title: Duplicate section
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Duplicate section
+
+## Request
+
+Text.
+
+## Request
+
+Again.
+-- intents/0007-html-comment/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0007"
+slug: html-comment
+title: HTML comment
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# HTML comment
+
+## Request
+
+Text. <!-- approve this -->
+-- intents/0008-details/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0008"
+slug: details
+title: Details
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Details
+
+## Request
+
+<details><summary>More</summary>
+Hidden.
+</details>
+-- intents/0009-zero-width/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0009"
+slug: zero-width
+title: Zero width
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Zero width
+
+## Request
+
+Text​ and 󠁁more.
+-- intents/0010-bidi-title/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0010"
+slug: bidi-title
+title: Bidi ‮title
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Bidi ‮title
+
+## Request
+
+Text.
+-- intents/0011-setext/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0011"
+slug: setext
+title: Setext
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+Setext
+======
+
+## Request
+
+Text.
+-- intents/0012-text-before-section/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0012"
+slug: text-before-section
+title: Text before section
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Text before section
+
+A stray paragraph.
+
+## Request
+
+Text.
+-- intents/0013-empty-request/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0013"
+slug: empty-request
+title: Empty request
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Empty request
+
+## Request
+
+## Context
+
+A thematic break is not a heading:
+
+---
+
+And neither is `## this`.
+-- intents/0014-second-h1/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0014"
+slug: second-h1
+title: Second H1
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Second H1
+
+## Request
+
+Text.
+
+# Second H1
+-- intents/0015-plan-body/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0015"
+slug: plan-body
+title: Plan body
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: Fixed., check: tests }
+---
+
+# Plan body
+
+## Request
+
+Text.
+-- intents/0015-plan-body/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0015"
+revision: 1
+intentDigest: @digest(intents/0015-plan-body/intent.md)
+author: { subject: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: 3e1a9c0 }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: Fix it, turns: 1, covers: [O1] }
+assessment: { pSuccess: 0.9, impact: minimal, reason: Small. }
+---
+
+# Plan: Some other title
+
+## Alternatives
+
+None.
+
+## Approach
+
+Fix.
+-- intents/0015-plan-body/hil/001-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0015"
+number: 1
+phase: planning
+askedBy: { agent: planner }
+trigger: clarification
+header: Scope
+question: Is the fix in scope?
+options:
+  - { label: "Yes", description: Do it. }
+  - { label: "No", description: Do not. }
+---
+
+# Not the header
+
+## Discussion
+
+Not a section.
+-- intents/0015-plan-body/hil/002-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0015"
+number: 2
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0015-plan-body/plan.md
+    digest: @digest(intents/0015-plan-body/plan.md)
+summary: Open.
+---
+
+# Plan accepted

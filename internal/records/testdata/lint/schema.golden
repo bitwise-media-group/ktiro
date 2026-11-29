@@ -1,0 +1,37 @@
+intents/0001-missing/intent.md:1: error: author: required field is missing
+intents/0001-missing/intent.md:1: error: title: required field is missing
+intents/0002-unknown-field/intent.md:9: error: status: unknown field
+intents/0003-unquoted-id/intent.md:4: error: id: got number, want string
+intents/0004-bad-slug/intent.md:5: error: slug: 'Bad_Slug' does not match pattern '^[a-z0-9]+(-[a-z0-9]+)*$'
+intents/0005-wrong-kind/intent.md:2: error: apiVersion: value must be 'ktiro.bitwisemedia.uk/v1alpha1'
+intents/0005-wrong-kind/intent.md:3: error: kind: value must be 'Intent'
+intents/0006-bad-enum/intent.md:9: error: importance: value must be one of 'low', 'normal', 'high'
+intents/0007-long-title/intent.md:6: error: title: maxLength: got 105, want 100
+intents/0008-empty-outcome/intent.md:9: error: outcome: minItems: got 0, want 1
+intents/0009-duplicate-tags/intent.md:9: error: tags: items at 0 and 1 are equal
+intents/0010-superseded-without-by/intent.md:9: error: closed.by: required field is missing
+intents/0011-out-of-range/intent.md:9: error: value.amount: minimum: got -1, want 0
+intents/0011-out-of-range/intent.md:9: error: value.confidence: maximum: got 1.5, want 1
+intents/0012-nested-unknown/intent.md:11: error: origin.finding.severity: unknown field
+intents/0013-yaml-syntax/intent.md:6: error: frontmatter: did not find expected ',' or ']'
+intents/0014-no-frontmatter/intent.md:1: error: a record must start with a --- line opening its frontmatter
+intents/0015-unclosed/intent.md:1: error: the frontmatter opened here is never closed by a --- line
+intents/0016-duplicate-key/intent.md:5: error: frontmatter: mapping key "id" already defined at line 3
+intents/0017-empty-frontmatter/intent.md:1: error: frontmatter: got null, want object
+intents/0017-empty-frontmatter/intent.md:4: error: missing required section ## Request
+intents/0018-plan-schema/plan.md:1: error: assessment: required field is missing
+intents/0018-plan-schema/plan.md:5: error: revision: minimum: got 0, want 1
+intents/0018-plan-schema/plan.md:6: error: intentDigest: 'sha256:abc' does not match pattern '^sha256:[0-9a-f]{64}$'
+intents/0018-plan-schema/plan.md:7: error: author: maxProperties: got 2, want 1
+intents/0018-plan-schema/plan.md:9: error: targets[0].base: 'XYZ' does not match pattern '^[0-9a-f]{7,64}$'
+intents/0018-plan-schema/plan.md:11: error: slices[0].covers: minItems: got 0, want 1
+intents/0019-hil-schema/hil/001-interruption.md:1: error: confidence: required field is missing
+intents/0019-hil-schema/hil/001-interruption.md:1: error: frontmatter: answer and withdrawn cannot both be set
+intents/0019-hil-schema/hil/001-interruption.md:9: error: header: maxLength: got 25, want 12
+intents/0019-hil-schema/hil/001-interruption.md:10: error: question: 'Which one' does not match pattern '\\?$'
+intents/0019-hil-schema/hil/001-interruption.md:11: error: options: minItems: got 1, want 2
+intents/0019-hil-schema/hil/001-interruption.md:13: error: answer: must satisfy one of: needs choices; or needs other
+intents/0019-hil-schema/hil/002-gate.md:8: error: subject[0]: properties 'digest' required, if 'path' exists
+intents/0019-hil-schema/hil/002-gate.md:9: error: subject[0].commit: '7c41e2a' does not match pattern '^[0-9a-f]{40}([0-9a-f]{24})?$'
+intents/0019-hil-schema/hil/002-gate.md:12: error: decision: must satisfy one of: policy and evidence must not be set; or needs evidence, result: value must be 'auto-skipped', by must not be set
+intents/0019-hil-schema/hil/003-gate.md:13: error: decision: must satisfy one of: result: value must be one of 'approved', 'changes-requested'; or needs policy, evidence, by must not be set

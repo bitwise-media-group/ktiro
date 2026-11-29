@@ -1,0 +1,8 @@
+intents/0001-layout/hil/question.md: warning: unknown file: hil/ holds NNN-interruption.md and NNN-gate.md
+intents/0001-layout/notes.md: warning: unknown file: an intent holds intent.md, plan.md, hil/, runs/ and evidence/
+intents/0001-layout/runs/Engineering.txt: warning: unknown file: runs/ holds <phase>.md reports
+intents/0001-layout/scratch: warning: unknown directory: an intent holds intent.md, plan.md, hil/, runs/ and evidence/
+intents/no-id: error: missing intent.md
+intents/no-id: error: the directory name must be <id>-<slug>, e.g. 0001-export-invoices
+intents/no-id/README.md: warning: unknown file: an intent holds intent.md, plan.md, hil/, runs/ and evidence/
+intents/notes.txt: warning: unknown file: intents/ holds only <id>-<slug> directories

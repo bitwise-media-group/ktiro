@@ -1,0 +1,36 @@
+Repository layout: unknown files warn; a malformed intent directory errors.
+-- intents/README.md --
+Allowed.
+-- intents/notes.txt --
+Unknown.
+-- intents/no-id/README.md --
+No intent.md, and the name has no id.
+-- intents/0001-layout/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: layout
+title: Layout
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Layout
+
+## Request
+
+Text.
+-- intents/0001-layout/notes.md --
+Unknown.
+-- intents/0001-layout/scratch/a.txt --
+Unknown directory.
+-- intents/0001-layout/hil/question.md --
+Not NNN-interruption.md.
+-- intents/0001-layout/hil/.gitkeep --
+-- intents/0001-layout/runs/Engineering.txt --
+Not <phase>.md.
+-- intents/0001-layout/runs/defining.md --
+Fine.
+-- intents/0001-layout/evidence/anything/goes.bin --

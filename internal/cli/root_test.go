@@ -85,7 +85,7 @@ func TestRun(t *testing.T) {
 		{"unknown flag is a usage error", []string{"--bogus"}, ExitUsage, "Run 'ktiro --help' for usage."},
 		{"extra argument is a usage error", []string{"version", "extra"}, ExitUsage, "unknown command"},
 		{"too many paths is a usage error", []string{"lint", "a", "b"}, ExitUsage, "accepts at most 1 arg"},
-		{"stub is a runtime failure", []string{"lint"}, ExitError, "error: ktiro lint: not implemented yet (M1)"},
+		{"stub is a runtime failure", []string{"template", "verify", "x"}, ExitError, "not implemented yet (M2)"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

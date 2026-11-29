@@ -1,0 +1,254 @@
+A valid intents repository: a defined intent with its plan, interruptions,
+gates (two with archived conversations), runs and evidence, a minimal undefined intent, and a superseded one.
+Lint reports nothing.
+-- intents/README.md --
+One directory per intent.
+-- intents/.gitkeep --
+-- intents/0001-export-invoices/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: export-invoices
+title: Export a year of invoices as one ZIP
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+contributors: [sub_01JDX4B2C6D8E0F3G5H7J9K1MN]
+repositories: [bitwise-media-group/ktiro, bitwise-media-group/ktiro-ui]
+milestone: M5
+tags: [billing]
+classification:
+  kind: feature
+  reason: New customer capability.
+importance: normal
+value: { amount: 42000, basis: Three churn-risk accounts asked for it, confidence: 0.6 }
+sizing: { turns: 140, contextFit: 0.55 }
+outcome:
+  - id: O1
+    text: A user can request a ZIP of every invoice in a date range.
+    check: canary
+  - id: O2
+    text: Files inside the ZIP sort by invoice date.
+    check: tests
+---
+
+# Export a year of invoices as one ZIP
+
+## Request
+
+Finance teams close their year by downloading every invoice one at a time.
+
+```markdown
+## Not a section: headings in fenced code are text
+<!-- nor is this a comment -->
+```
+
+## Context
+
+The `<!-- -->` in inline code is visible, as is `<details>`.
+
+### Detail
+
+An H3 belongs to its section.
+
+## Out of scope
+
+- Other formats.
+
+## References
+
+- https://github.com/bitwise-media-group/ktiro/blob/3e1a9c0/README.md
+-- intents/0001-export-invoices/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0001"
+revision: 1
+intentDigest: @digest(intents/0001-export-invoices/intent.md)
+author: { agent: planner }
+targets:
+  - repo: bitwise-media-group/ktiro
+    base: 3e1a9c0
+  - repo: bitwise-media-group/ktiro-ui
+    base: 0a1b2c3
+slices:
+  - id: S1
+    repo: bitwise-media-group/ktiro
+    summary: Add the ZIP export job and its API
+    changes: [internal/export/zip.go]
+    turns: 60
+    covers: [O2]
+  - id: S2
+    repo: bitwise-media-group/ktiro-ui
+    summary: Portal button
+    turns: 40
+    dependsOn: [S1]
+    covers: [O1]
+mergeOrder: [bitwise-media-group/ktiro, bitwise-media-group/ktiro-ui]
+rollout: { flag: invoice-zip-export }
+assessment:
+  pSuccess: 0.86
+  impact: low
+  reason: Behind a flag.
+---
+
+# Plan: Export a year of invoices as one ZIP
+
+## Approach
+
+S1 streams the archive; S2 calls it.
+
+## Risks
+
+- Large ranges could time out.
+
+## Alternatives
+
+- Email the archive instead.
+-- intents/0001-export-invoices/hil/001-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 1
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-export-invoices/intent.md
+    digest: @digest(intents/0001-export-invoices/intent.md)
+summary: A defined feature with two outcomes.
+decision:
+  result: approved
+  by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+conversation:
+  archive: archive://bitwise-media-group/0001/hil/001/
+  digest: sha256:abababababababababababababababababababababababababababababababab
+---
+
+# Intent accepted
+
+## Summary
+
+Two outcomes, one canary.
+-- intents/0001-export-invoices/hil/002-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0001"
+number: 2
+phase: engineering
+askedBy: { agent: engineering, slice: S1 }
+trigger: low-confidence
+confidence: 0.4
+header: Archive
+question: Should the export stream a store-only ZIP or compress each PDF?
+allowOther: false
+options:
+  - label: Store only
+    description: The PDFs are already compressed.
+    recommended: true
+  - label: Deflate
+    description: About 3% smaller.
+    preview: |
+      zip -9 invoices-2026.zip *.pdf
+    previewLang: sh
+answer:
+  choices: [Store only]
+  note: Agreed.
+  by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+conversation: { archive: "archive://bitwise-media-group/0001/hil/002/", digest: "sha256:abababababababababababababababababababababababababababababababab" }
+---
+
+# Archive
+
+## Context
+
+What the agent knows.
+-- intents/0001-export-invoices/hil/003-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 3
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-export-invoices/plan.md
+    digest: @digest(intents/0001-export-invoices/plan.md)
+summary: Two slices behind a flag.
+decision:
+  result: auto-skipped
+  policy: plan-approved/low-impact
+  evidence: { pSuccess: 0.97, impact: minimal }
+---
+
+# Plan approved
+
+## Summary
+
+Low impact, high confidence.
+-- intents/0001-export-invoices/hil/004-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 4
+gate: ready-for-review
+subject:
+  - repo: bitwise-media-group/ktiro
+    commit: 1c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    pullRequest: 12
+  - repo: bitwise-media-group/ktiro-ui
+    commit: 2c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    pullRequest: 7
+summary: Both pull requests are green.
+---
+
+# Ready for review
+
+## Summary
+
+Open: no decision yet.
+-- intents/0001-export-invoices/runs/engineering.md --
+Run reports are not validated until their schema is approved.
+-- intents/0001-export-invoices/evidence/manifest.yaml --
+blobs: []
+-- intents/0001-export-invoices/evidence/sha256-0000 --
+-- intents/0002-minimal/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: minimal
+title: Keep the minimum
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+dependsOn: ["0001"]
+fastPath: { parent: "0001", reason: No functional change. }
+---
+
+# Keep the minimum
+
+## Request
+
+Only the required fields, and no definition yet.
+-- intents/0002-minimal/hil/.gitkeep --
+-- intents/0010-superseded/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0010"
+slug: superseded
+title: Superseded
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+closed: { state: superseded, by: "0001", reason: Folded into 0001. }
+---
+
+# Superseded
+
+## Request
+
+Gone.

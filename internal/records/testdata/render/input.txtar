@@ -1,0 +1,116 @@
+Records in non-canonical form: flow style, comments, anchors, single quotes,
+an implicit timestamp, numbers in exponent form, keys out of schema order, and
+values that need quoting. input.golden.txtar is their canonical Render, and
+every file in it must survive Parse then Render unchanged.
+-- intent.md --
+---
+# A comment Render drops.
+kind: Intent
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+title: 'Export: a year of invoices # all of them'
+id: "0128"
+slug: invoice-zip-export
+product: ktiro
+author: &me sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+contributors: [*me]
+repositories: [bitwise-media-group/ktiro]
+dependsOn: []
+milestone: 2026-01-02
+tags: [billing, "yes"]
+classification: { kind: feature, reason: "Café owners asked: \"when?\"" }
+importance: normal
+value: { amount: 4.2e4, basis: Three accounts, confidence: 6e-1 }
+sizing: { turns: 140, contextFit: 0.55 }
+outcome:
+  - id: O1
+    text: |
+      A user can request a ZIP of every invoice
+      in a date range.
+    check: canary
+  - { id: O2, text: "  Leading spaces survive.", check: tests }
+---
+
+# Export: a year of invoices # all of them
+
+## Request
+
+The body is kept byte for byte,   trailing spaces and all.   
+-- plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0128"
+revision: 2
+intentDigest: sha256:9f2c4b1e0d8a7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b
+author: { subject: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+targets: [{ repo: bitwise-media-group/ktiro, base: "3e1a9c0" }]
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: "Add the job", changes: ["internal/**/*.go"], turns: 60, covers: [O2] }
+  - { id: S2, repo: bitwise-media-group/ktiro, summary: Portal button, turns: 4e1, dependsOn: [S1], covers: [O1] }
+assessment: { pSuccess: 1, impact: low, reason: "true" }
+adrChanges:
+  - adr: bitwise-media-group/ktiro:docs/adr/0004-postgresql-runtime-state-minimal-crds.md
+    summary: Note the export job table.
+---
+
+# Plan: Export: a year of invoices # all of them
+
+## Approach
+
+Text.
+
+## Risks
+
+Text.
+-- hil/003-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0128"
+number: 3
+phase: engineering
+askedBy: { agent: engineering, slice: S1 }
+trigger: low-confidence
+confidence: 0.25
+header: Archive
+question: Store or deflate?
+multiSelect: false
+allowOther: true
+options:
+  - { label: Store only, description: Constant memory., recommended: true }
+  - label: Deflate
+    description: Smaller.
+    recommended: false
+    preview: "zip -9 out.zip *.pdf\n"
+    previewLang: sh
+conversation: { digest: "sha256:abababababababababababababababababababababababababababababababab", archive: "archive://bitwise-media-group/0128/hil/003/" }
+withdrawn: { reason: Decided by the ADR. }
+---
+
+# Archive
+-- hil/004-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0128"
+number: 4
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0128-invoice-zip-export/plan.md
+    digest: sha256:4e1f0a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7
+summary: Two slices.
+decision:
+  result: auto-skipped
+  policy: plan-approved/low-impact
+  evidence: { pSuccess: 0.97, impact: minimal, flagged: true, turns: 100 }
+  note: "null"
+conversation: { archive: "archive://bitwise-media-group/0128/hil/004/", digest: "sha256:abababababababababababababababababababababababababababababababab" }
+---
+
+# Plan approved
+
+## Summary
+
+Text.

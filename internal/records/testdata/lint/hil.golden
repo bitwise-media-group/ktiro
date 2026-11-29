@@ -1,0 +1,21 @@
+intents/0001-hil/hil/001-gate.md:10: error: subject[0].path: plan-approved pins intents/0001-hil/plan.md, not intents/0001-hil/intent.md
+intents/0001-hil/hil/001-gate.md:15: error: decision.policy: intent-accepted/low-impact is a rule of gate intent-accepted, not plan-approved
+intents/0001-hil/hil/001-interruption.md: error: number 001 is also used by intents/0001-hil/hil/001-gate.md: interruptions and gates share one sequence
+intents/0001-hil/hil/001-interruption.md:4: error: intent: 0002, but the directory is intent 0001
+intents/0001-hil/hil/001-interruption.md:5: error: number: 2, but the file name says 001
+intents/0001-hil/hil/001-interruption.md:7: error: askedBy.slice: plan.md has no slice S7
+intents/0001-hil/hil/001-interruption.md:15: error: options[1].label: "A" is already the label of options[0]
+intents/0001-hil/hil/001-interruption.md:15: error: options[1].recommended: options[0] is already recommended; at most one option may be
+intents/0001-hil/hil/001-interruption.md:18: error: answer.choices: 2 choices, but multiSelect is false so at most one is allowed
+intents/0001-hil/hil/001-interruption.md:18: error: answer.choices[1]: "Nope" is not the label of any option
+intents/0001-hil/hil/001-interruption.md:19: error: answer.other: free text is not accepted: allowOther is false
+intents/0001-hil/hil/003-gate.md:8: error: subject[0].pullRequest: required: ready-for-review pins pull request heads
+intents/0001-hil/hil/003-gate.md:10: error: subject[0].path: ready-for-review pins pull request heads, not files
+intents/0001-hil/hil/004-gate.md:11: warning: subject[0].digest: intents/0001-hil/runs/technical.md has changed since the gate pinned it (now sha256:531e68d887d13453ff679209f308e5d9ee8d8ea6c59073d4d522af2484b9873d)
+intents/0001-hil/hil/004-gate.md:12: error: subject[1].path: required: technically-sound pins runs/technical.md
+intents/0001-hil/hil/004-gate.md:14: error: subject[1].pullRequest: only ready-for-review pins pull requests
+intents/0002-no-plan/hil/001-interruption.md:7: warning: askedBy.slice: S1, but the intent has no plan.md
+intents/0002-no-plan/hil/002-interruption.md:14: error: conversation: only a resolved record points at its archived conversation, and this one has no answer or withdrawn
+intents/0002-no-plan/hil/003-gate.md:13: error: conversation: only a resolved record points at its archived conversation, and this one has no decision
+intents/0002-no-plan/hil/004-gate.md:14: error: conversation.archive: archive://bitwise-media-group/0001/hil/003/ is not this record's archive (archive://<tenant>/0002/hil/004/)
+intents/0002-no-plan/hil/005-interruption.md:15: error: conversation.archive: 's3://bucket/0002/hil/005' does not match pattern '^archive://[a-z0-9]([-a-z0-9]*[a-z0-9])?/[0-9]{4,}/hil/[0-9]{3,}/$'

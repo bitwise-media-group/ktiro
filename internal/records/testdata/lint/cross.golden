@@ -1,0 +1,22 @@
+intents/0001-wrong-name/intent.md:4: error: the directory is 0001-wrong-name but id and slug make 0001-right-name
+intents/0002-duplicate-too/intent.md:4: error: id 0002 is also used by intents/0002-duplicate: ids are unique and never reused
+intents/0002-duplicate/intent.md:4: error: id 0002 is also used by intents/0002-duplicate-too: ids are unique and never reused
+intents/0003-references/intent.md:9: error: dependsOn[1]: there is no intent 9999
+intents/0003-references/intent.md:10: error: fastPath.parent: there is no intent 8888
+intents/0003-references/intent.md:11: error: closed.by: there is no intent 7777
+intents/0004-plan/intent.md:18: error: outcome[3].id: O1 is already used by outcome[0]
+intents/0004-plan/plan.md:4: error: intent: 0005, but the directory is intent 0004
+intents/0004-plan/plan.md:6: warning: intentDigest: the plan is stale: intent.md has changed since it was planned (now sha256:a0c430165d9d5d364e62853080c261f05dca8d7d7c47018add3ba107286a427e)
+intents/0004-plan/plan.md:10: error: targets[1].repo: bitwise-media-group/other is not one of the intent's repositories
+intents/0004-plan/plan.md:11: error: targets[2].repo: bitwise-media-group/ktiro is already targets[0]: one target per repository
+intents/0004-plan/plan.md:12: error: outcome O3 (intent.md line 17) is not covered by any slice
+intents/0004-plan/plan.md:13: error: slices[0].covers[1]: intent.md has no outcome O9
+intents/0004-plan/plan.md:14: error: slices[1].id: S1 is already the id of slices[0]
+intents/0004-plan/plan.md:15: error: slice dependsOn cycle: S2 → S3 → S4 → S2
+intents/0004-plan/plan.md:17: error: slices[4].dependsOn[1]: there is no slice S9
+intents/0004-plan/plan.md:18: error: slice dependsOn cycle: S5 → S5
+intents/0004-plan/plan.md:19: error: slices[6].repo: bitwise-media-group/elsewhere is not one of the targets
+intents/0004-plan/plan.md:20: error: mergeOrder[1]: bitwise-media-group/unknown is not one of the targets
+intents/0004-plan/plan.md:24: error: the H1 must be "Plan: Plan", repeating the intent's title
+intents/0006-stale-single/plan.md:6: warning: intentDigest: the plan is stale: intent.md has changed since it was planned (now sha256:7ed7f4f0e0e766bcee5679a1391587ccc2db2ac651aa8abd627c61918819ac3b)
+intents/0006-stale-single/plan.md:8: warning: targets: 2 repositories but no mergeOrder: the merge lane needs their order

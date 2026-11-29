@@ -1,0 +1,181 @@
+The definition stage: an intent's $defs/defined fields are required once its
+intent-accepted gate has passed (approved or auto-skipped), or once it has a
+plan.md. A gate decided changes-requested, or an open one, does not count.
+-- intents/0001-accepted/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: accepted
+title: Accepted
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Accepted
+
+## Request
+
+Text.
+-- intents/0001-accepted/hil/001-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0001"
+number: 1
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0001-accepted/intent.md
+    digest: sha256:4444444444444444444444444444444444444444444444444444444444444444
+summary: Accepted against older bytes.
+decision: { result: approved, by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0002-skipped/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: skipped
+title: Skipped
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro]
+---
+
+# Skipped
+
+## Request
+
+Text.
+-- intents/0002-skipped/hil/001-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0002"
+number: 1
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0002-skipped/intent.md
+    digest: @digest(intents/0002-skipped/intent.md)
+summary: Skipped by policy.
+decision:
+  result: auto-skipped
+  policy: intent-accepted/fast-path
+  evidence: { fastPath: true }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0003-changes-requested/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0003"
+slug: changes-requested
+title: Changes requested
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Changes requested
+
+## Request
+
+Text.
+-- intents/0003-changes-requested/hil/001-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0003"
+number: 1
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0003-changes-requested/intent.md
+    digest: @digest(intents/0003-changes-requested/intent.md)
+summary: Not yet.
+decision: { result: changes-requested, by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ, note: Add outcomes. }
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0003-changes-requested/hil/002-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0003"
+number: 2
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 8c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0003-changes-requested/intent.md
+    digest: @digest(intents/0003-changes-requested/intent.md)
+summary: Open again.
+---
+
+# Intent accepted
+
+## Summary
+
+Text.
+-- intents/0004-planned/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0004"
+slug: planned
+title: Planned
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Planned
+
+## Request
+
+Text.
+-- intents/0004-planned/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0004"
+revision: 1
+intentDigest: @digest(intents/0004-planned/intent.md)
+author: { agent: planner }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: 3e1a9c0 }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: One, turns: 1, covers: [O1] }
+assessment: { pSuccess: 0.9, impact: low, reason: A plan for an undefined intent. }
+---
+
+# Plan: Planned
+
+## Approach
+
+Text.
+
+## Risks
+
+Text.

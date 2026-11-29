@@ -1,0 +1,180 @@
+The rules across files: directory names, unique ids, references between
+intents, and a plan against its intent (coverage, the slice graph, targets).
+-- intents/0001-wrong-name/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: right-name
+title: Wrong name
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Wrong name
+
+## Request
+
+Text.
+-- intents/0002-duplicate/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: duplicate
+title: Duplicate
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Duplicate
+
+## Request
+
+Text.
+-- intents/0002-duplicate-too/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: duplicate-too
+title: Duplicate too
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Duplicate too
+
+## Request
+
+Text.
+-- intents/0003-references/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0003"
+slug: references
+title: References
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+dependsOn: ["0001", "9999"]
+fastPath: { parent: "8888", reason: No change. }
+closed: { state: superseded, by: "7777", reason: Replaced. }
+---
+
+# References
+
+## Request
+
+Text.
+-- intents/0004-plan/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0004"
+slug: plan
+title: Plan
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro, bitwise-media-group/ktiro-ui]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: One., check: tests }
+  - { id: O2, text: Two., check: tests }
+  - { id: O3, text: Three., check: human }
+  - { id: O1, text: One again., check: tests }
+---
+
+# Plan
+
+## Request
+
+Text.
+-- intents/0004-plan/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0005"
+revision: 3
+intentDigest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+author: { agent: planner }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: 3e1a9c0 }
+  - { repo: bitwise-media-group/other, base: 3e1a9c0 }
+  - { repo: bitwise-media-group/ktiro, base: 4e1a9c0 }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: One, turns: 1, covers: [O1, O9] }
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: One again, turns: 1, covers: [O1] }
+  - { id: S2, repo: bitwise-media-group/ktiro, summary: Two, turns: 1, dependsOn: [S3], covers: [O2] }
+  - { id: S3, repo: bitwise-media-group/ktiro, summary: Three, turns: 1, dependsOn: [S4], covers: [O2] }
+  - { id: S4, repo: bitwise-media-group/ktiro, summary: Four, turns: 1, dependsOn: [S2, S9], covers: [O2] }
+  - { id: S5, repo: bitwise-media-group/ktiro, summary: Five, turns: 1, dependsOn: [S5], covers: [O2] }
+  - { id: S6, repo: bitwise-media-group/elsewhere, summary: Six, turns: 1, covers: [O2] }
+mergeOrder: [bitwise-media-group/ktiro, bitwise-media-group/unknown]
+assessment: { pSuccess: 0.5, impact: high, reason: Many problems. }
+---
+
+# Plan: Not the title
+
+## Approach
+
+Text.
+
+## Risks
+
+Text.
+-- intents/0006-stale-single/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0006"
+slug: stale-single
+title: Stale single
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro, bitwise-media-group/ktiro-ui]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: One., check: tests }
+---
+
+# Stale single
+
+## Request
+
+Text.
+-- intents/0006-stale-single/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0006"
+revision: 1
+intentDigest: sha256:1111111111111111111111111111111111111111111111111111111111111111
+author: { agent: planner }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: 3e1a9c0 }
+  - { repo: bitwise-media-group/ktiro-ui, base: 3e1a9c0 }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: One, turns: 1, covers: [O1] }
+  - { id: S2, repo: bitwise-media-group/ktiro-ui, summary: Two, turns: 1, covers: [O1] }
+assessment: { pSuccess: 0.9, impact: low, reason: "Fine, but stale and two targets without a mergeOrder." }
+---
+
+# Plan: Stale single
+
+## Approach
+
+Text.
+
+## Risks
+
+Text.

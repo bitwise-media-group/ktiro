@@ -1,0 +1,359 @@
+One violation of each JSON Schema class per intent, plus YAML and fence errors.
+-- intents/0001-missing/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0001"
+slug: missing
+product: ktiro
+---
+
+# Missing
+
+## Request
+
+Text.
+-- intents/0002-unknown-field/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0002"
+slug: unknown-field
+title: Unknown field
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+status: done
+---
+
+# Unknown field
+
+## Request
+
+Text.
+-- intents/0003-unquoted-id/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: 0003
+slug: unquoted-id
+title: Unquoted id
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Unquoted id
+
+## Request
+
+Text.
+-- intents/0004-bad-slug/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0004"
+slug: Bad_Slug
+title: Bad slug
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Bad slug
+
+## Request
+
+Text.
+-- intents/0005-wrong-kind/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha2
+kind: Plan
+id: "0005"
+slug: wrong-kind
+title: Wrong kind
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Wrong kind
+
+## Request
+
+Text.
+-- intents/0006-bad-enum/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0006"
+slug: bad-enum
+title: Bad enum
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+importance: urgent
+---
+
+# Bad enum
+
+## Request
+
+Text.
+-- intents/0007-long-title/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0007"
+slug: long-title
+title: Make the title of this intent so very long that it runs past the one hundred characters the schema allows
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Make the title of this intent so very long that it runs past the one hundred characters the schema allows
+
+## Request
+
+Text.
+-- intents/0008-empty-outcome/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0008"
+slug: empty-outcome
+title: Empty outcome
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+outcome: []
+---
+
+# Empty outcome
+
+## Request
+
+Text.
+-- intents/0009-duplicate-tags/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0009"
+slug: duplicate-tags
+title: Duplicate tags
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+tags: [billing, billing]
+---
+
+# Duplicate tags
+
+## Request
+
+Text.
+-- intents/0010-superseded-without-by/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0010"
+slug: superseded-without-by
+title: Superseded without by
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+closed: { state: superseded, reason: Replaced. }
+---
+
+# Superseded without by
+
+## Request
+
+Text.
+-- intents/0011-out-of-range/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0011"
+slug: out-of-range
+title: Out of range
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+value: { amount: -1, basis: Guess, confidence: 1.5 }
+---
+
+# Out of range
+
+## Request
+
+Text.
+-- intents/0012-nested-unknown/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0012"
+slug: nested-unknown
+title: Nested unknown
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+origin:
+  agent: security
+  finding: { source: wiz, id: W-1, rule: R-1, severity: high }
+---
+
+# Nested unknown
+
+## Request
+
+Text.
+-- intents/0013-yaml-syntax/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0013"
+tags: [unclosed
+---
+
+# Yaml syntax
+-- intents/0014-no-frontmatter/intent.md --
+# No frontmatter
+
+## Request
+-- intents/0015-unclosed/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0015"
+-- intents/0016-duplicate-key/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0016"
+id: "0017"
+---
+-- intents/0017-empty-frontmatter/intent.md --
+---
+---
+
+# Empty
+-- intents/0018-plan-schema/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0018"
+slug: plan-schema
+title: Plan schema
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+repositories: [bitwise-media-group/ktiro]
+classification: { kind: bug, reason: Broken. }
+importance: high
+value: { amount: 1, basis: Guess, confidence: 0.5 }
+sizing: { turns: 10, contextFit: 0.1 }
+outcome:
+  - { id: O1, text: Fixed., check: tests }
+---
+
+# Plan schema
+
+## Request
+
+Text.
+-- intents/0018-plan-schema/plan.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Plan
+intent: "0018"
+revision: 0
+intentDigest: sha256:abc
+author: { agent: planner, subject: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+targets:
+  - { repo: bitwise-media-group/ktiro, base: XYZ }
+slices:
+  - { id: S1, repo: bitwise-media-group/ktiro, summary: Fix it, turns: 1, covers: [] }
+---
+
+# Plan: Plan schema
+
+## Approach
+
+Fix.
+
+## Risks
+
+None.
+-- intents/0019-hil-schema/intent.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Intent
+id: "0019"
+slug: hil-schema
+title: Hil schema
+product: ktiro
+author: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+
+---
+
+# Hil schema
+
+## Request
+
+Text.
+-- intents/0019-hil-schema/hil/001-interruption.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Interruption
+intent: "0019"
+number: 1
+phase: defining
+askedBy: { agent: definer }
+trigger: low-confidence
+header: A header that is too long
+question: Which one
+options:
+  - { label: A, description: First. }
+answer: { by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ }
+withdrawn: { reason: Moot. }
+---
+
+# A header that is too long
+-- intents/0019-hil-schema/hil/002-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0019"
+number: 2
+gate: intent-accepted
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a
+    path: intents/0019-hil-schema/intent.md
+summary: Accept it.
+decision:
+  result: approved
+  by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+  policy: intent-accepted/always
+---
+
+# Intent accepted
+
+## Summary
+
+Yes.
+-- intents/0019-hil-schema/hil/003-gate.md --
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Gate
+intent: "0019"
+number: 3
+gate: plan-approved
+subject:
+  - repo: bitwise-media-group/ktiro-intents
+    commit: 7c41e2a9d0b3f4c5e6a7b8c9d0e1f2a3b4c5d6e7
+    path: intents/0019-hil-schema/plan.md
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+summary: Skip it.
+decision:
+  result: auto-skipped
+  by: sub_01JDX3K9Q4T8V2M6N0P5R7S1WZ
+---
+
+# Plan approved
+
+## Summary
+
+Skipped.
