@@ -63,7 +63,9 @@ function toVNodes(nodes: HastNode[]): ComponentChildren[] {
   });
 }
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Escapes for text and for quoted attribute values alike.
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 function toHtml(nodes: HastNode[]): string {
   return nodes
