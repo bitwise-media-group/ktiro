@@ -44,7 +44,7 @@ kind: Template
 metadata:
   name: workflows-github-actions
   description: A tenant's github-workflows repository, reusable GitHub Actions workflows that run the toolchain's mise tasks.
-  version: 0.0.0 # x-release-please-version
+  version: 0.1.0 # x-release-please-version
 buildSystem: github-actions
 baseline:
   git: https://github.com/bitwise-media-group/github-workflows
