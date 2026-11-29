@@ -1,0 +1,15 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# Inputs for the first tenant, bitwise-media-group. For these inputs every
+# rewrite is the identity, so the render is the baseline exactly: the tenant
+# adopts the real bitwise-media-group/github-workflows instead of rendering it
+# (docs/adr/0007-templates-as-signed-oci-artifacts.md). A render needs the
+# baseline vendored first (templates/workflows-github-actions/README.md):
+#
+#   ktiro template render --from-dir <vendored copy of templates/workflows-github-actions> \
+#     --inputs templates/workflows-github-actions/examples/bitwise-media-group.yaml --out <dir>
+tenant:
+  org: bitwise-media-group
+project:
+  url: https://github.com/orgs/bitwise-media-group/projects/1

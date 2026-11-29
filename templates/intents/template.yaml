@@ -14,11 +14,12 @@ kind: Template
 metadata:
   name: intents
   description: A tenant's ktiro-intents repository, holding the records ktiro keeps in git and linted by ktiro lint in CI.
+  version: 0.0.0 # x-release-please-version
 render: ["**/*.tmpl"]
 inputs:
   type: object
   additionalProperties: false
-  required: [tenant, product, license, ktiro, toolchain, workflows]
+  required: [tenant, product, valueMetric, license, ktiro, toolchain, workflows]
   properties:
     tenant:
       type: object
@@ -42,6 +43,18 @@ inputs:
       type: string
       pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
       maxLength: 63
+    valueMetric:
+      description: >-
+        The tenant's one value metric, which policy.md declares and every intent's value.amount is in. Say honestly
+        what is measured and what is estimated.
+      type: object
+      additionalProperties: false
+      required: [name, unit, definition, source]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        unit: { type: string, minLength: 1, maxLength: 20 }
+        definition: { type: string, minLength: 1 }
+        source: { type: string, minLength: 1 }
     license:
       type: object
       additionalProperties: false

@@ -15,6 +15,7 @@ kind: Template
 metadata:
   name: agents
   description: A tenant's ktiro-agents repository, holding the kagent Agents, AgentTemplates and ModelConfigs, prompts and skills.
+  version: 0.0.0 # x-release-please-version
 render: ["**/*.tmpl"]
 inputs:
   type: object

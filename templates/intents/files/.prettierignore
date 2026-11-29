@@ -14,6 +14,7 @@ node_modules/
 # agent cruft
 .claude/
 
-# the records: ktiro and its agents write them, and `ktiro lint` is their
+# the records (intents/ and policy.md): ktiro and its agents write them, and `ktiro lint` is their
 # contract, so the prose formatter never rewraps them
 intents/
+policy.md

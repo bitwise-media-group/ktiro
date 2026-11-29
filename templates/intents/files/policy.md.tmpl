@@ -1,0 +1,67 @@
+---
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Policy
+tenant: {{ .Tenant.Name }}
+valueMetric:
+  name: {{ toJson .ValueMetric.Name }}
+  unit: {{ toJson .ValueMetric.Unit }}
+  definition: {{ toJson .ValueMetric.Definition }}
+  source: {{ toJson .ValueMetric.Source }}
+wip:
+  defining: 4
+  planning: 3
+  engineering: 4
+  technical: 3
+  business: 3
+  operate: 3
+mergeLane: 1
+bugReserve: 0.2
+gates:
+  intent-accepted:
+    skip: []
+  plan-approved:
+    skip:
+      - id: low-impact
+        when:
+          pSuccessAtLeast: 0.9
+          impactAtMost: low
+  ready-for-review:
+    skip:
+      - id: checks-green
+        when:
+          checksPassing: true
+  technically-sound:
+    skip:
+      - id: clean-review
+        when:
+          verdictsPass: true
+          impactAtMost: low
+  results-accepted:
+    skip:
+      - id: no-functional-change
+        when:
+          fastPath: true
+  outcome-confirmed:
+    skip:
+      - id: all-passing
+        when:
+          outcomePassing: true
+          flagRemoved: true
+alwaysPerson:
+  - net-new-adr
+  - adr-change
+  - breaking-change
+interruptions:
+  reassignAfter: PT24H
+---
+
+# Policy
+
+The rules ktiro applies to every intent of this tenant. The frontmatter is the contract (ktiro's
+`schemas/records/policy.schema.json`); this body is for people, and nothing reads it.
+
+## Starting values
+
+These are ktiro's defaults for a new tenant. Every intent definition is accepted by a person (`intent-accepted` has no
+skip rule) until the tenant has watched enough definitions to trust a rule. Change any value by committing to this file;
+gates already decided keep the evidence they were decided on.

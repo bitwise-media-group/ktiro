@@ -1,0 +1,75 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# The toolchain template: a tenant's own <org>/toolchain repository, the mise
+# task library every other tenant repository mounts at .mise/ (intents and
+# agents already point their .gitmodules at it). It is the bitwise toolchain,
+# vendored into baseline/ at build time, with the references that should
+# become the tenant's own rewritten (docs/adr/0007-templates-as-signed-oci-artifacts.md).
+# The contract it carries is the mise task set lint, build, test, e2e,
+# docs-build and release. The bitwise-media-group tenant adopts the real
+# repository instead of rendering it; for its inputs the render is the
+# baseline exactly.
+#
+# PROVISIONAL: template.yaml's shape is item 8 of the M1 schema review; this
+# follows schemas/template/template.schema.json as it stands.
+#
+# What is rewritten, and what is not:
+#   - <org>/toolchain: every self-reference (the submodule URL in the docs and
+#     the README, the docs site's repository links);
+#   - the Roadmap project the add-to-project caller files issues on.
+# Left alone, because the tenant keeps using what bitwise publishes:
+#   - the tools bitwise releases (github:bitwise-media-group/patchy, dotty,
+#     evolve, and their mise.lock URLs and checksums);
+#   - the toolchain's own CI callers, which stay pinned to the public
+#     bitwise-media-group/github-workflows by SHA: those SHAs exist, and a
+#     literal rewrite could not follow them across baseline bumps;
+#   - the org Renovate preset, ff-merge, and every copyright notice and LICENSE.
+#
+# The engine copies regular files only: the four self-hosting symlinks
+# (mise.lock and .mise/{archetypes,common,config.toml}) are dropped when the
+# baseline is vendored, and the bootstrap recreates them (README.md).
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Template
+metadata:
+  name: toolchain
+  description: A tenant's toolchain repository, the mise task library its repositories mount at .mise/.
+  version: 0.0.0 # x-release-please-version
+baseline:
+  git: https://github.com/bitwise-media-group/toolchain
+  ref: v4.2.0
+# Every bitwise-media-group/toolchain in the baseline is in configuration or a
+# code block, never wrapped Markdown prose, so the bare slug is safe to
+# rewrite: a rewrite that changed a line's length inside a prose paragraph
+# would make the render fail its own lint-prose (bun fmt reflows prose at
+# 120 columns). The CI templates job renders a long tenant org to keep it so.
+rewrites:
+  - from: "project-url: https://github.com/orgs/bitwise-media-group/projects/1"
+    to: "project-url: {{ .Project.Url }}"
+  - from: bitwise-media-group/toolchain
+    to: "{{ .Tenant.Org }}/toolchain"
+render: ["**/*.tmpl"]
+inputs:
+  type: object
+  additionalProperties: false
+  required: [tenant, project]
+  properties:
+    tenant:
+      type: object
+      additionalProperties: false
+      required: [org]
+      properties:
+        org:
+          description: The tenant's organisation on the forge, which owns the rendered toolchain repository.
+          type: string
+          pattern: "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?$"
+          maxLength: 39
+    project:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          description: The org-level GitHub project the add-to-project caller adds new issues to.
+          type: string
+          pattern: "^https://github\\.com/orgs/[A-Za-z0-9-]+/projects/[0-9]+$"

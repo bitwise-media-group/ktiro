@@ -1,0 +1,94 @@
+# Copyright 2026 Bitwise Media Group Ltd.
+# SPDX-License-Identifier: MIT
+#
+# The workflows-github-actions template: a tenant's own <org>/github-workflows
+# repository, the reusable GitHub Actions workflows (and the patchy-publish
+# action) its repositories call, pinned by SHA. Every reusable workflow only
+# runs the toolchain's contract tasks (mise run lint, build, test, e2e,
+# docs-build, release), so the toolchain stays neutral about the build
+# system; other build systems get sibling templates. It is the bitwise
+# github-workflows, vendored into baseline/ at build time, with the
+# references that should become the tenant's own rewritten
+# (docs/adr/0007-templates-as-signed-oci-artifacts.md). The bitwise-media-group
+# tenant adopts the real repository instead of rendering it; for its inputs
+# the render is the baseline exactly.
+#
+# The copy-paste callers a tenant repository installs as
+# .github/workflows/{ci,release,merge,merge-review-ack}.yaml are examples/
+# in the render, rewritten to call <org>/github-workflows. Their all-zero
+# SHAs are the upstream placeholders: a caller pins the tenant's own release
+# of this repository, which does not exist until it is rendered and tagged.
+#
+# PROVISIONAL: template.yaml's shape is item 8 of the M1 schema review; this
+# follows schemas/template/template.schema.json as it stands.
+#
+# What is rewritten, and what is not:
+#   - <org>/github-workflows: every caller's `uses:` in examples/ (and the
+#     code blocks in the docs), and the docs site's repository links;
+#   - <org>/toolchain: the .mise/ submodule URL in .gitmodules;
+#   - the Roadmap project the add-to-project workflows file issues on.
+# Left alone, because the tenant keeps using what bitwise publishes:
+#   - the ff-merge action the merge workflows pin by SHA;
+#   - the org Renovate preset (renovate.yaml's config-repo default);
+#   - every copyright notice and LICENSE;
+#   - the security/ triage reports, which record findings in the upstream
+#     repository and link to it.
+#
+# The engine copies regular files only: upstream's CLAUDE.md symlink is
+# dropped when the baseline is vendored (agents read AGENTS.md directly), and
+# the .mise/ gitlink never reaches baseline/; the bootstrap restores the
+# submodule (README.md).
+apiVersion: ktiro.bitwisemedia.uk/v1alpha1
+kind: Template
+metadata:
+  name: workflows-github-actions
+  description: A tenant's github-workflows repository, reusable GitHub Actions workflows that run the toolchain's mise tasks.
+  version: 0.0.0 # x-release-please-version
+buildSystem: github-actions
+baseline:
+  git: https://github.com/bitwise-media-group/github-workflows
+  ref: v8.5.0
+# Each `from` is anchored on its configuration or code context (a YAML key,
+# a space-led `uses:`, a .gitmodules `url =`, a quoted TOML value), never a
+# bare slug: a rewrite that changes a line's length inside wrapped Markdown
+# makes the render fail its own lint-prose (bun fmt reflows prose at 120
+# columns), so README, AGENTS.md and docs/ prose keep naming the upstream
+# library. Code blocks in them still match and are rewritten.
+rewrites:
+  - from: "project-url: https://github.com/orgs/bitwise-media-group/projects/1"
+    to: "project-url: {{ .Project.Url }}"
+  - from: " uses: bitwise-media-group/github-workflows/"
+    to: " uses: {{ .Tenant.Org }}/github-workflows/"
+  - from: "url = https://github.com/bitwise-media-group/toolchain.git"
+    to: "url = https://github.com/{{ .Tenant.Org }}/toolchain.git"
+  - from: '"https://github.com/bitwise-media-group/github-workflows"'
+    to: '"https://github.com/{{ .Tenant.Org }}/github-workflows"'
+  - from: 'repo_name = "bitwise-media-group/github-workflows"'
+    to: 'repo_name = "{{ .Tenant.Org }}/github-workflows"'
+render: ["**/*.tmpl"]
+inputs:
+  type: object
+  additionalProperties: false
+  required: [tenant, project]
+  properties:
+    tenant:
+      type: object
+      additionalProperties: false
+      required: [org]
+      properties:
+        org:
+          description: >-
+            The tenant's organisation on the forge, which owns the rendered github-workflows repository and the
+            toolchain it mounts at .mise/.
+          type: string
+          pattern: "^[A-Za-z0-9]([-A-Za-z0-9]*[A-Za-z0-9])?$"
+          maxLength: 39
+    project:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url:
+          description: The org-level GitHub project the add-to-project workflows add new issues to.
+          type: string
+          pattern: "^https://github\\.com/orgs/[A-Za-z0-9-]+/projects/[0-9]+$"

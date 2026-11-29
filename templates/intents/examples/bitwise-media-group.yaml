@@ -13,6 +13,15 @@ tenant:
   org: bitwise-media-group
   name: bitwise-media-group
 product: ktiro
+valueMetric:
+  name: Engineering hours saved
+  unit: h
+  definition: >-
+    Estimated hours an engineer would spend delivering the intent by hand, minus the person-hours ktiro actually
+    consumed delivering it (answering interruptions, deciding gates, reviewing).
+  source: >-
+    The hand-built estimate is the definer's, made at definition and calibrated against comparable work; it is not
+    measured. Person-hours consumed are measured by ktiro.
 license:
   holder: Bitwise Media Group Ltd.
   spdx: MIT
