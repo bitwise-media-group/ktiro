@@ -4,7 +4,6 @@
 package template
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,30 +12,15 @@ import (
 
 // TestDocsExamplesParse keeps docs/records/template.md and template-lock.md
 // honest, as internal/records' test of the same name does for the records:
-// template.md's first ```yaml block must be the toolchain template's real
-// manifest, and every whole lock in template-lock.md must parse.
+// template.md's first ```yaml block must be a valid manifest, and every whole
+// lock in template-lock.md must parse. The example is not compared with the
+// toolchain template it was copied from: release-please and Renovate change
+// that manifest (its version, its baseline.ref) on every release and bump.
 func TestDocsExamplesParse(t *testing.T) {
 	t.Run("template.md", func(t *testing.T) {
 		blocks := yamlBlocks(t, "template.md")
-		doc, err := ParseManifest([]byte(blocks[0]))
-		if err != nil {
+		if _, err := ParseManifest([]byte(blocks[0])); err != nil {
 			t.Fatalf("the example in docs/records/template.md does not parse: %v", err)
-		}
-		data, err := os.ReadFile(filepath.Join("..", "..", "templates", "toolchain", ManifestFile))
-		if err != nil {
-			t.Fatal(err)
-		}
-		want, err := ParseManifest(data)
-		if err != nil {
-			t.Fatal(err)
-		}
-		// release-please bumps the real manifest's metadata.version on every release; the doc's example keeps
-		// whatever version it was written at, so the version is not part of the comparison.
-		doc.Metadata.Version, want.Metadata.Version = "", ""
-		a, _ := json.Marshal(doc)
-		b, _ := json.Marshal(want)
-		if string(a) != string(b) {
-			t.Errorf("the example in docs/records/template.md is not templates/toolchain/template.yaml:\n%s\n%s", a, b)
 		}
 	})
 	t.Run("template-lock.md", func(t *testing.T) {
