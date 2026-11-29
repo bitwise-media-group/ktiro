@@ -73,7 +73,7 @@ description = "run envtest-backed tests (real kube-apiserver)"
 dir = "{{config_root}}"
 run = "./hack/envtest.sh"
 
-# The image is still the prototype (Dockerfile, ui/server.ts) until
+# The image is still the prototype (ui/Dockerfile, ui/server.ts) until
 # cmd/ktiro-server replaces it in M6. This builds every patchy.yaml entry
 # (the image for both architectures, and the manifests artifact) without
 # pushing anything. VERSION is the release workflow's (the open release
@@ -99,6 +99,17 @@ hide = true
 dir = "{{cwd}}"
 env = { TOOLCHAIN_GOOS = "{{vars.goos}}" }
 run = ["go fix -diff ./...", "{{config_root}}/.mise/archetypes/go/scripts/lint.sh"]
+
+# Overrides common's lint-docker, which lints only Dockerfiles at the
+# directory it runs in: the prototype's image is built from ui/Dockerfile
+# (it lives there so the reusable release workflow does not take a root
+# Dockerfile to mean GoReleaser builds images), and ui/.grype.yaml triages
+# its base images, so the same script runs from ui/.
+[lint-docker]
+hide = true
+dir = "{{config_root}}/ui"
+env = { GRYPE_FAIL_ON = "{{vars.grype_fail_on}}" }
+run = "{{config_root}}/.mise/common/scripts/lint-docker.sh"
 
 # Redefines the archetype's lint: its checks plus the UI type check.
 [lint]

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 # Lists the ktiro image's tags in the platform registry. The image is this
-# repo's own (Dockerfile), which `patchy build` publishes beside the manifests
+# repo's own (ui/Dockerfile), which `patchy build` publishes beside the manifests
 # artifact with the same edge/stable tags. It follows the edge channel: every
 # <version>-edge.<yyyymmddhhmmss>.g<commit> build below 1.0.0, so each push to
 # main rolls the server on the next reconcile (the seed follows the same

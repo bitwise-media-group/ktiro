@@ -2,19 +2,24 @@
 # SPDX-License-Identifier: MIT
 
 # The ktiro image, built by `patchy build` (patchy.yaml) for linux/amd64 and
-# linux/arm64. It is still the prototype: everything it builds lives under
-# ui/, and the Go binaries take over in M6 (cmd/ktiro-server, which embeds the
-# same page). The builder runs on the build host's own platform: it builds
-# the single-file page (ui/build.ts), then cross-compiles ui/server.ts into one
-# self-contained binary for the target (bun build --compile --target), so an
-# arm64 image never builds under emulation. VERSION and COMMIT arrive as build
-# args from patchy.yaml and surface at /_/version.
+# linux/arm64, from the repository root as its build context. It lives under
+# ui/ rather than at the root because a root Dockerfile tells the reusable
+# release workflow that GoReleaser builds container images, which it does not
+# here (it builds the CLI binaries); the image is the prototype's.
+#
+# It is still the prototype: everything it builds lives under ui/, and the Go
+# binaries take over in M6 (cmd/ktiro-server, which embeds the same page). The
+# builder runs on the build host's own platform: it builds the single-file page
+# (ui/build.ts), then cross-compiles ui/server.ts into one self-contained
+# binary for the target (bun build --compile --target), so an arm64 image never
+# builds under emulation. VERSION and COMMIT arrive as build args from
+# patchy.yaml and surface at /_/version.
 #
 # distroless base-nossl is the whole runtime: the compiled bun binary links
 # glibc alone (libc, libpthread, libdl, libm), so cc's libgcc and libstdc++
-# would only add scanner surface.
-# Runs as uid 65532 ("nonroot") under readOnlyRootFilesystem - the page is
-# read and compressed into memory at start-up.
+# would only add scanner surface. Runs as uid 65532 ("nonroot") under
+# readOnlyRootFilesystem - the page is read and compressed into memory at
+# start-up.
 
 FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS build
 

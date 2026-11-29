@@ -38,7 +38,7 @@ build-provenance attestation (`.goreleaser.yaml`). Pin it with mise's github: ba
 The code, its image and its manifests live together in this repo, on the same supply chain as the platform's other
 applications:
 
-- `ui/server.ts` and the `Dockerfile`: the page plus a tiny Bun server (gzip, ETag, CSP, `/_/healthz`, `/_/version`),
+- `ui/server.ts` and `ui/Dockerfile`: the page plus a tiny Bun server (gzip, ETag, CSP, `/_/healthz`, `/_/version`),
   compiled to one binary on distroless for amd64 and arm64. `bun run --cwd ui start` serves the last build locally.
   `cmd/ktiro-server` replaces it in M6.
 - `patchy.yaml`: `patchy build` publishes `images/ktiro` and the `manifests/ktiro` Flux artifact. The release workflow

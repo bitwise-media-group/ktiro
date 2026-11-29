@@ -4,7 +4,7 @@
  */
 
 // The production server: one self-contained page (dist/index.html, from
-// build.ts) and two probes. The Dockerfile compiles this into a single
+// build.ts) and two probes. ui/Dockerfile compiles this into a single
 // binary (bun build --compile) on distroless; locally, `bun run start` serves
 // the last build.
 //

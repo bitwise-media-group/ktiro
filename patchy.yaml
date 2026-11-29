@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 # patchy's configuration for this repo: `patchy build` builds the ktiro image
-# (Dockerfile) and packages manifests/ as the ktiro application's Flux OCI
+# (ui/Dockerfile) and packages manifests/ as the ktiro application's Flux OCI
 # artifact. Only the scan and build blocks live here. The registries and the
 # signing config are never committed: the release workflow's patchy-publish
 # step (bitwise-media-group/github-workflows) writes them from org variables
@@ -33,7 +33,7 @@ build:
   images:
     - name: ktiro-server
       repository: images/ktiro
-      dockerfile: Dockerfile
+      dockerfile: ui/Dockerfile
       context: .
       architectures: [amd64, arm64]
       args:
