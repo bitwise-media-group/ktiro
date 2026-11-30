@@ -5,11 +5,20 @@ package store
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"errors"
+	"math/big"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -170,6 +179,63 @@ func TestConfigFromEnv(t *testing.T) {
 			wantErr: "not both",
 		},
 		{
+			name:   "cert auth, the migrator's own certificate",
+			prefix: MigratorEnvPrefix,
+			env: map[string]string{
+				"KTIRO_DATABASE_HOST":               "ktiro-db-rw.ktiro.svc",
+				"KTIRO_DATABASE_NAME":               "ktiro",
+				"KTIRO_DATABASE_ROOT_CA_FILE":       "/etc/ktiro/database/app/ca.crt",
+				"KTIRO_DATABASE_AUTH":               "cert",
+				"KTIRO_DATABASE_USER":               "ktiro_app",
+				"KTIRO_DATABASE_CERT_FILE":          "/etc/ktiro/database/app/tls.crt",
+				"KTIRO_DATABASE_KEY_FILE":           "/etc/ktiro/database/app/tls.key",
+				"KTIRO_DATABASE_MIGRATOR_USER":      "ktiro_migrator",
+				"KTIRO_DATABASE_MIGRATOR_CERT_FILE": "/etc/ktiro/database/migrator/tls.crt",
+				"KTIRO_DATABASE_MIGRATOR_KEY_FILE":  "/etc/ktiro/database/migrator/tls.key",
+			},
+			want: Config{
+				Host: "ktiro-db-rw.ktiro.svc", Name: "ktiro", RootCAFile: "/etc/ktiro/database/app/ca.crt",
+				Auth: Auth{
+					Mode: AuthCert, User: "ktiro_migrator",
+					CertFile: "/etc/ktiro/database/migrator/tls.crt", KeyFile: "/etc/ktiro/database/migrator/tls.key",
+				},
+			},
+		},
+		{
+			name: "cert without a key",
+			env: map[string]string{
+				"KTIRO_DATABASE_HOST": "h", "KTIRO_DATABASE_NAME": "n", "KTIRO_DATABASE_USER": "u",
+				"KTIRO_DATABASE_AUTH": "cert", "KTIRO_DATABASE_CERT_FILE": "/c",
+			},
+			wantErr: "needs a certificate file and a key file",
+		},
+		{
+			name: "cert with a password",
+			env: map[string]string{
+				"KTIRO_DATABASE_HOST": "h", "KTIRO_DATABASE_NAME": "n", "KTIRO_DATABASE_USER": "u",
+				"KTIRO_DATABASE_AUTH": "cert", "KTIRO_DATABASE_CERT_FILE": "/c", "KTIRO_DATABASE_KEY_FILE": "/k",
+				"KTIRO_DATABASE_PASSWORD": "p",
+			},
+			wantErr: "takes no password",
+		},
+		{
+			name: "cert over a connection that may be plaintext",
+			env: map[string]string{
+				"KTIRO_DATABASE_HOST": "h", "KTIRO_DATABASE_NAME": "n", "KTIRO_DATABASE_USER": "u",
+				"KTIRO_DATABASE_SSLMODE": "prefer",
+				"KTIRO_DATABASE_AUTH":    "cert", "KTIRO_DATABASE_CERT_FILE": "/c", "KTIRO_DATABASE_KEY_FILE": "/k",
+			},
+			wantErr: "needs TLS on every connection",
+		},
+		{
+			name: "password with a certificate",
+			env: map[string]string{
+				"KTIRO_DATABASE_HOST": "h", "KTIRO_DATABASE_NAME": "n", "KTIRO_DATABASE_USER": "u",
+				"KTIRO_DATABASE_PASSWORD": "p", "KTIRO_DATABASE_CERT_FILE": "/c",
+			},
+			wantErr: "takes no client certificate",
+		},
+		{
 			name: "iam with a password",
 			env: map[string]string{
 				"KTIRO_DATABASE_HOST": "h", "KTIRO_DATABASE_NAME": "n", "KTIRO_DATABASE_USER": "u",
@@ -304,6 +370,97 @@ func TestPasswordConnector(t *testing.T) {
 	conn, _ = NewConnector(Auth{User: "ktiro_app", PasswordFile: filepath.Join(t.TempDir(), "missing")})
 	if err := conn.Configure(context.Background(), pc); err == nil {
 		t.Error("Configure with a missing password file succeeded")
+	}
+}
+
+// writeKeyPair writes a fresh self-signed client certificate for cn into dir, as cert-manager's tls.crt and tls.key.
+func writeKeyPair(t *testing.T, dir, cn string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: cn},
+		NotBefore:    time.Now().Add(-time.Minute),
+		NotAfter:     time.Now().Add(time.Hour),
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyDER, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, block := range map[string]*pem.Block{
+		"tls.crt": {Type: "CERTIFICATE", Bytes: der},
+		"tls.key": {Type: "PRIVATE KEY", Bytes: keyDER},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), pem.EncodeToMemory(block), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestCertConnector(t *testing.T) {
+	dir := t.TempDir()
+	writeKeyPair(t, dir, "first")
+	auth := Auth{
+		Mode: AuthCert, User: "ktiro_app",
+		CertFile: filepath.Join(dir, "tls.crt"), KeyFile: filepath.Join(dir, "tls.key"),
+	}
+	conn, err := NewConnector(auth)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc, err := pgxpool.ParseConfig("host=h dbname=d sslmode=require")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Configure(context.Background(), pc); err != nil {
+		t.Fatal(err)
+	}
+	if pc.ConnConfig.User != "ktiro_app" || pc.ConnConfig.Password != "" {
+		t.Errorf("user %q password %q", pc.ConnConfig.User, pc.ConnConfig.Password)
+	}
+	commonName := func() string {
+		t.Helper()
+		kp, err := pc.ConnConfig.TLSConfig.GetClientCertificate(&tls.CertificateRequestInfo{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		leaf, err := x509.ParseCertificate(kp.Certificate[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return leaf.Subject.CommonName
+	}
+	if cn := commonName(); cn != "first" {
+		t.Errorf("handshake presented %q, want first", cn)
+	}
+	// A renewed certificate is presented at the next handshake.
+	writeKeyPair(t, dir, "second")
+	if cn := commonName(); cn != "second" {
+		t.Errorf("after renewal, handshake presented %q, want second", cn)
+	}
+	// A missing key pair fails at Configure, not at the first query.
+	auth.KeyFile = filepath.Join(t.TempDir(), "missing")
+	conn, _ = NewConnector(auth)
+	if err := conn.Configure(context.Background(), pc); err == nil {
+		t.Error("Configure with a missing key file succeeded")
+	}
+	// Without TLS there is nothing to present the certificate on.
+	plain, err := pgxpool.ParseConfig("host=h dbname=d sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth.KeyFile = filepath.Join(dir, "tls.key")
+	conn, _ = NewConnector(auth)
+	if err := conn.Configure(context.Background(), plain); err == nil {
+		t.Error("Configure without TLS succeeded")
 	}
 }
 

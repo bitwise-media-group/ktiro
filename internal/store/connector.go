@@ -6,6 +6,7 @@ package store
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"os"
@@ -30,6 +31,8 @@ func NewConnector(a Auth) (Connector, error) {
 		return nil, err
 	}
 	switch a.mode() {
+	case AuthCert:
+		return certConnector{user: a.User, certFile: a.CertFile, keyFile: a.KeyFile}, nil
 	case AuthGCPIAM:
 		return gcpIAMConnector{user: a.User}, nil
 	case AuthAWSIAM:
@@ -77,6 +80,44 @@ func (c passwordConnector) secret() (string, error) {
 		return "", fmt.Errorf("store: password file %s is empty", c.passwordFile)
 	}
 	return string(b), nil
+}
+
+// certConnector logs in with a TLS client certificate. The key pair is loaded at every handshake, through
+// GetClientCertificate, so a certificate cert-manager renews takes effect as the pool replaces connections.
+type certConnector struct {
+	user     string
+	certFile string
+	keyFile  string
+}
+
+func (c certConnector) Configure(_ context.Context, cfg *pgxpool.Config) error {
+	if _, err := c.keyPair(); err != nil {
+		return err
+	}
+	cfg.ConnConfig.User = c.user
+	// Config.Validate allows cert auth only under an sslmode that never falls back to plaintext, so the primary
+	// config and every fallback carry TLS.
+	configs := []*tls.Config{cfg.ConnConfig.TLSConfig}
+	for _, fb := range cfg.ConnConfig.Fallbacks {
+		configs = append(configs, fb.TLSConfig)
+	}
+	for _, tc := range configs {
+		if tc == nil {
+			return errors.New("store: cert auth needs TLS, but the connection config has none")
+		}
+		tc.GetClientCertificate = func(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
+			return c.keyPair()
+		}
+	}
+	return nil
+}
+
+func (c certConnector) keyPair() (*tls.Certificate, error) {
+	kp, err := tls.LoadX509KeyPair(c.certFile, c.keyFile)
+	if err != nil {
+		return nil, fmt.Errorf("store: loading client certificate: %w", err)
+	}
+	return &kp, nil
 }
 
 // gcpIAMConnector will log in to Cloud SQL with IAM database authentication over Workload Identity.

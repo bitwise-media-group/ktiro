@@ -28,8 +28,11 @@ const DefaultSSLMode = "verify-full"
 type AuthMode string
 
 const (
-	// AuthPassword logs in with a password, inline or read from a file (CNPG's role secrets).
+	// AuthPassword logs in with a password, inline or read from a file.
 	AuthPassword AuthMode = "password"
+	// AuthCert logs in with a TLS client certificate whose common name is the user: the in-cluster CloudNativePG
+	// database, whose client certificates cert-manager issues and renews.
+	AuthCert AuthMode = "cert"
 	// AuthGCPIAM logs in through the Cloud SQL connector with Workload Identity. Not implemented yet.
 	AuthGCPIAM AuthMode = "gcp-iam"
 	// AuthAWSIAM logs in with an RDS IAM auth token. Not implemented yet.
@@ -39,6 +42,9 @@ const (
 var sslModes = map[string]bool{
 	"disable": true, "allow": true, "prefer": true, "require": true, "verify-ca": true, "verify-full": true,
 }
+
+// tlsRequired lists the sslmodes that never fall back to a plaintext connection.
+var tlsRequired = map[string]bool{"require": true, "verify-ca": true, "verify-full": true}
 
 // Auth is a tagged union over [AuthMode]: Mode selects the variant, and only the fields that variant documents may be
 // set. User is common to every mode; for the IAM modes it is the database user mapped to the cloud identity.
@@ -52,6 +58,11 @@ type Auth struct {
 	// PasswordFile is a file holding the password, for [AuthPassword]. It is read again for every new connection, so
 	// a rotated Secret is picked up without a restart. Trailing newlines are trimmed.
 	PasswordFile string
+	// CertFile is the PEM client certificate, for [AuthCert]. It and KeyFile are read again at every TLS handshake,
+	// so a renewed certificate is picked up without a restart.
+	CertFile string
+	// KeyFile is the PEM private key of CertFile, for [AuthCert].
+	KeyFile string
 }
 
 // String describes a without revealing the password.
@@ -62,6 +73,8 @@ func (a Auth) String() string {
 		s += fmt.Sprintf(" password_file=%q", a.PasswordFile)
 	case a.Password != "":
 		s += " password=REDACTED"
+	case a.CertFile != "":
+		s += fmt.Sprintf(" cert_file=%q key_file=%q", a.CertFile, a.KeyFile)
 	}
 	return s
 }
@@ -78,20 +91,35 @@ func (a Auth) Validate() error {
 	if a.User == "" {
 		return errors.New("store: auth user is required")
 	}
+	password := a.Password != "" || a.PasswordFile != ""
+	cert := a.CertFile != "" || a.KeyFile != ""
 	switch a.mode() {
 	case AuthPassword:
 		if a.Password != "" && a.PasswordFile != "" {
 			return errors.New("store: password auth takes a password or a password file, not both")
 		}
-		if a.Password == "" && a.PasswordFile == "" {
+		if !password {
 			return errors.New("store: password auth needs a password or a password file")
 		}
+		if cert {
+			return errors.New("store: password auth takes no client certificate")
+		}
+	case AuthCert:
+		if a.CertFile == "" || a.KeyFile == "" {
+			return errors.New("store: cert auth needs a certificate file and a key file")
+		}
+		if password {
+			return errors.New("store: cert auth takes no password")
+		}
 	case AuthGCPIAM, AuthAWSIAM:
-		if a.Password != "" || a.PasswordFile != "" {
+		if password {
 			return fmt.Errorf("store: %s auth takes no password", a.Mode)
 		}
+		if cert {
+			return fmt.Errorf("store: %s auth takes no client certificate", a.Mode)
+		}
 	default:
-		return fmt.Errorf("store: unknown auth mode %q (want password, gcp-iam or aws-iam)", a.Mode)
+		return fmt.Errorf("store: unknown auth mode %q (want password, cert, gcp-iam or aws-iam)", a.Mode)
 	}
 	return nil
 }
@@ -125,6 +153,9 @@ func (c Config) Validate() error {
 	if c.SSLMode != "" && !sslModes[c.SSLMode] {
 		return fmt.Errorf("store: unknown sslmode %q", c.SSLMode)
 	}
+	if c.Auth.mode() == AuthCert && !tlsRequired[c.sslMode()] {
+		return fmt.Errorf("store: cert auth needs TLS on every connection, not sslmode %q", c.sslMode())
+	}
 	return c.Auth.Validate()
 }
 
@@ -147,7 +178,8 @@ func (c Config) sslMode() string {
 //
 // A prefix under EnvPrefix, such as [MigratorEnvPrefix], inherits the connection (HOST, PORT, NAME, SSLMODE,
 // ROOT_CA_FILE and AUTH) from KTIRO_DATABASE_* wherever its own variable is unset, but never the credential: USER,
-// PASSWORD_FILE and PASSWORD are always its own. It does not read the password or CA files; [Open] and [Migrate] do.
+// PASSWORD_FILE, PASSWORD, CERT_FILE and KEY_FILE are always its own. It does not read the password, certificate or CA
+// files; [Open] and [Migrate] do.
 func ConfigFromEnv(prefix string) (Config, error) {
 	return configFromLookup(prefix, os.LookupEnv)
 }
@@ -179,6 +211,8 @@ func configFromLookup(prefix string, lookup func(string) (string, bool)) (Config
 			Mode:         AuthMode(conn("AUTH")),
 			User:         own("USER"),
 			PasswordFile: own("PASSWORD_FILE"),
+			CertFile:     own("CERT_FILE"),
+			KeyFile:      own("KEY_FILE"),
 		},
 	}
 	// The password is taken verbatim: spaces may be part of it.
