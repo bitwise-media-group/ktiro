@@ -31,7 +31,7 @@ import (
 // It also implements KEKVersioner: the version is the crypto key's primary
 // CryptoKeyVersion resource name, read with GetCryptoKey. That call needs
 // cloudkms.cryptoKeys.get on the key (roles/cloudkms.viewer, which
-// modules/google grants on each tenant key alongside
+// ktiro-app-manifests' modules/google grants on each tenant key alongside
 // roles/cloudkms.cryptoKeyEncrypterDecrypter).
 type GCPKMS struct {
 	kms *kms.KeyManagementClient

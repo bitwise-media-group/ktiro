@@ -120,9 +120,11 @@ lock, using a separate migrator role. Nothing depends on CNPG bootstrap SQL.
 
 - patchy's [agent runtime decision record][agent-runtime], for why kagent and Substrate need PostgreSQL
 - [patchy-app-manifests] and its seed contract
-- This repository's [`manifests/`](../../manifests) and [`modules/google`](../../modules/google)
+- [ktiro-app-manifests]' `manifests/` and `modules/google`, where [0010](0010-ktiro-ships-as-an-application-image.md)
+  moved them
 - [0003](0003-git-is-the-source-of-truth-for-records.md), [0005](0005-multi-tenancy-from-day-one.md),
   [0006](0006-application-level-envelope-encryption.md)
 
 [agent-runtime]: https://github.com/bitwise-media-group/patchy/blob/main/docs/concepts/agent-runtime.md
+[ktiro-app-manifests]: https://github.com/bitwise-media-group/ktiro-app-manifests
 [patchy-app-manifests]: https://github.com/bitwise-media-group/patchy-app-manifests

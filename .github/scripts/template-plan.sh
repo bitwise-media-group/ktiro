@@ -80,8 +80,8 @@ next_version() {
   echo "$major.$minor.$((patch + 1))"
 }
 
-# The root package's next version, for the ktiro image and manifests' edge
-# builds. patchy-publish's own lookup reads the release pull request's "."
+# The root package's next version, for the ktiro image's edge builds.
+# patchy-publish's own lookup reads the release pull request's "."
 # entry unconditionally, which a pull request open only for a template
 # leaves at the last release, so the release workflow passes this instead.
 root_version="$(next_version .)"

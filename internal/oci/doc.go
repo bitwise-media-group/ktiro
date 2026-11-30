@@ -30,8 +30,8 @@
 // must name this repository's release workflow on main, issued by GitHub
 // Actions' OIDC provider ([DefaultIdentity]), the same identity the cluster
 // policies hold the ktiro image to. Clusters that sign with a KMS key
-// (cluster.keyed in modules/google) verify against that key instead
-// ([KeyVerifier]).
+// (cluster.keyed in ktiro-app-manifests' modules/google) verify against
+// that key instead ([KeyVerifier]).
 //
 // [OCISource] ties it together as a [template.Source]: resolve, verify,
 // pull, and hand the template engine the tree, with the lock recording the

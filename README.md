@@ -35,23 +35,21 @@ build-provenance attestation (`.goreleaser.yaml`). Pin it with mise's github: ba
 
 ## Deploying
 
-The code, its image and its manifests live together in this repo, on the same supply chain as the platform's other
-applications:
+This repo holds the code and its image. Its deployment lives in [ktiro-app-manifests] ([ADR 0010]): the Flux artifact
+`manifests/ktiro` and the terraform module that installs it onto a cluster.
 
 - `ui/server.ts` and `ui/Dockerfile`: the page plus a tiny Bun server (gzip, ETag, CSP, `/_/healthz`, `/_/version`),
   compiled to one binary on distroless for amd64 and arm64. `bun run --cwd ui start` serves the last build locally.
   `cmd/ktiro-server` replaces it in M6.
-- `patchy.yaml`: `patchy build` publishes `images/ktiro` and the `manifests/ktiro` Flux artifact. The release workflow
-  signs both on every push to `main` as an edge build (`<version>-edge.<timestamp>.g<commit>`), and promotes the newest
-  one to `vX.Y.Z` when release-please cuts a release.
-- `manifests/{common,google}`: the namespace, the server, its public HTTPRoute at `<KTIRO_HOST>.<PLATFORM_DOMAIN>`, the
-  image provider that follows the edge channel, and the Kyverno policy that verifies this repo's own signature.
-- `modules/google`: installs it onto a [terraform-google-gke-flux] cluster through that repo's `modules/application`.
-  The patchy cluster calls it from `cloud-accounts/environments/google/patchy-app`.
+- `patchy.yaml`: `patchy build` publishes `images/ktiro`. The release workflow signs it on every push to `main` as an
+  edge build (`<version>-edge.<timestamp>.g<commit>`), and promotes the newest one to `vX.Y.Z` when release-please cuts
+  a release. ktiro-app-manifests' image policy holds the image to this repo's `release.yaml` on `main`.
 
-It is deliberately public, with no sign-in: the prototype runs on demo data only.
+The demo cluster installs ktiro-app-manifests' `modules/google` from `cloud-accounts/environments/google/patchy-app`. It
+is deliberately public, with no sign-in: the prototype runs on demo data only.
 
-[terraform-google-gke-flux]: https://github.com/bitwise-media-group/terraform-google-gke-flux
+[ADR 0010]: docs/adr/0010-ktiro-ships-as-an-application-image.md
+[ktiro-app-manifests]: https://github.com/bitwise-media-group/ktiro-app-manifests
 
 ## The model
 

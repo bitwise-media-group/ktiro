@@ -90,7 +90,9 @@ but nothing relies on it.
 ## Links
 
 - [Tink]
-- This repository's [`modules/google`](../../modules/google), which gains the KMS resources in M3
+- [ktiro-app-manifests]' `modules/google`, which holds the KMS resources since
+  [0010](0010-ktiro-ships-as-an-application-image.md) moved it there
 - [0004](0004-postgresql-runtime-state-minimal-crds.md), [0005](0005-multi-tenancy-from-day-one.md)
 
+[ktiro-app-manifests]: https://github.com/bitwise-media-group/ktiro-app-manifests
 [Tink]: https://developers.google.com/tink

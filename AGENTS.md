@@ -32,7 +32,7 @@ internal/crypto/    Tink envelope encryption under per-tenant KMS keys
 schemas/            the published JSON Schemas (records, template.yaml, template.lock), embedded by Go
 templates/<name>/   tenant templates; files with template syntax end in .tmpl; one release-please package each
 ui/                 the Preact prototype (bun); embedded in Go binaries under -tags withui
-manifests/          the deployed Flux artifact (kustomize); modules/google is its terraform
+manifests/crds/     the generated CRDs; the deployment (Flux artifact, terraform) is ktiro-app-manifests (ADR 0010)
 docs/adr/           decision records; docs/records/ the record docs (their examples are tested)
 hack/               build, codegen and envtest scripts, and one-off tools such as migrate-intents
 ```

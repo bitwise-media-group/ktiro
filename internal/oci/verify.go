@@ -26,8 +26,9 @@ const (
 	// every keyless signature a workflow makes (patchy's default too).
 	GitHubIssuer = "https://token.actions.githubusercontent.com"
 	// DefaultSubjectRegexp is this repository's release workflow on main:
-	// modules/google's signed_identity_subject default, which reaches the
-	// verify-ktiro-signature Kyverno policy as KTIRO_IMAGE_SUBJECT.
+	// ktiro-app-manifests' modules/google image_signed_identity_subject
+	// default, which reaches the verify-ktiro-signature Kyverno policy as
+	// KTIRO_IMAGE_SUBJECT.
 	DefaultSubjectRegexp = `^https://github\.com/bitwise-media-group/ktiro/` +
 		`\.github/workflows/release\.yaml@refs/heads/main$`
 )

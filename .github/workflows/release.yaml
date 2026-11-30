@@ -18,11 +18,11 @@
 #
 # The publish job after it runs the patchy-publish action, which publishes
 # every push that cuts no release as an immutable edge build of the ktiro
-# image (images/ktiro) and manifests artifact (manifests/ktiro), and promotes
-# the newest edge build to vX.Y.Z when a release is cut. The demo cluster
-# follows the edge builds (modules/google image.channel = "edge"), so every
-# push to main reaches it. `needs: release` waits for the whole reusable
-# workflow, goreleaser job included, so on a root release the image promotion
+# image (images/ktiro), and promotes the newest edge build to vX.Y.Z when a
+# release is cut. ktiro-app-manifests deploys it (ADR 0010); its image
+# provider follows the edge builds, so every push to main reaches the demo
+# cluster. `needs: release` waits for the whole reusable workflow, goreleaser
+# job included, so on a root release the image promotion
 # and the template publishing start once the CLI release is published, and a
 # failed goreleaser job holds them back until it is re-run.
 #
@@ -99,11 +99,11 @@ jobs:
             macos-notary-key-id: ${{ secrets.MACOS_NOTARY_KEY_ID }}
             macos-notary-key: ${{ secrets.MACOS_NOTARY_KEY }}
 
-    # The ktiro image and manifests artifact (patchy.yaml), in this repository's
-    # own job: a composite action keeps the job's identity, so both are signed as
+    # The ktiro image (patchy.yaml), in this repository's own job: a composite
+    # action keeps the job's identity, so it is signed as
     # .../ktiro/.github/workflows/release.yaml@refs/heads/main,
-    # the identity clusters verify (the seed's signed_identity_subject, and
-    # KTIRO_IMAGE_SUBJECT in the image policy). Registries
+    # the identity clusters verify (KTIRO_IMAGE_SUBJECT in the image policy,
+    # from ktiro-app-manifests' image_signed_identity_subject). Registries
     # and signing come from org variables (GOOGLE_MANIFEST_PUBLISHER_SA is this
     # repository's own); nothing about them is committed.
     #

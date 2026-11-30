@@ -15,10 +15,9 @@
 # signatures (linux/windows) and Developer ID-signed, notarized darwin
 # binaries (when the org's MACOS_* secrets are set; see notarize below). The
 # release workflow then attests SLSA build provenance over everything in
-# checksums.txt. The ktiro image and manifests artifact are
-# not GoReleaser's: the publish job in release.yaml promotes them through
-# patchy.yaml, and the templates publish as OCI artifacts in the
-# publish-templates job.
+# checksums.txt. The ktiro image is not GoReleaser's: the publish job in
+# release.yaml promotes it through patchy.yaml, and the templates publish as
+# OCI artifacts in the publish-templates job.
 #
 # Consumers install the CLI from these archives through mise's github:
 # backend ("github:bitwise-media-group/ktiro" = "vX.Y.Z", as the intents

@@ -75,9 +75,9 @@ run = "./hack/envtest.sh"
 
 # The image is still the prototype (ui/Dockerfile, ui/server.ts) until
 # cmd/ktiro-server replaces it in M6. This builds every patchy.yaml entry
-# (the image for both architectures, and the manifests artifact) without
-# pushing anything. VERSION is the release workflow's (the open release
-# PR's next version); a placeholder stands in locally.
+# (the image for both architectures) without pushing anything. VERSION is
+# the release workflow's (the open release PR's next version); a placeholder
+# stands in locally.
 [image-check]
 description = "build the patchy.yaml entries without publishing (patchy build --all --dry-run)"
 dir = "{{config_root}}"
