@@ -58,14 +58,23 @@ Four rules keep the choice open.
 
 `auth` is one of:
 
-- `password`: a Secret reference, which for CNPG is its generated `-app` secret;
+- `cert`: a TLS client certificate whose common name is the role, for the in-cluster CNPG database;
 - `gcp-iam`: the cloudsqlconn dialer with Workload Identity;
-- `aws-iam`: an RDS IAM auth token minted in pgx's `BeforeConnect`.
+- `aws-iam`: an RDS IAM auth token minted in pgx's `BeforeConnect`;
+- `password`: a password file, for a database that offers none of the above, and for local development.
 
-`internal/store` exposes `Open(ctx, store.Config)` with a `Connector` per auth mode. M3 implements `password` only and
-leaves the other two as stubs. The reference arrives through `KTIRO_DATABASE_*` seed variables, following
-[patchy-app-manifests]' seed contract and variables pattern, which the CNPG mode and the later managed modes both fill.
-It is not a field on the `Tenant` CRD: the database belongs to the install and every tenant shares it.
+**No database passwords** (amended 2026-11-30). The in-cluster database authenticates every login by client certificate,
+never by password. cert-manager owns the database's CA in the install's namespace, CNPG takes its server, client-CA and
+replication certificates from it, and each login gets a client certificate that cert-manager renews. The client's
+namespace receives the certificate Secret (its own key and `ca.crt`), never the CA's key. A managed database uses its
+cloud's IAM login instead. So no password is ever generated, stored in a secret manager or rotated by hand, and
+`sslmode=verify-full` comes with the CA every client already holds.
+
+`internal/store` exposes `Open(ctx, store.Config)` with a `Connector` per auth mode. `cert` and `password` are
+implemented; the IAM modes stay stubs until the managed work. Both implemented connectors re-read their files for every
+new connection, so a renewal needs no restart. The reference arrives through `KTIRO_DATABASE_*` seed variables,
+following [patchy-app-manifests]' seed contract and variables pattern, which the CNPG mode and the later managed modes
+both fill. It is not a field on the `Tenant` CRD: the database belongs to the install and every tenant shares it.
 
 **Portable SQL only.** No superuser, no `CREATE EXTENSION` beyond what Cloud SQL and RDS allow, and no CNPG-only
 features. Row-level security uses a non-owner application role with `FORCE ROW LEVEL SECURITY`, which works on all
@@ -91,6 +100,8 @@ lock, using a separate migrator role. Nothing depends on CNPG bootstrap SQL.
 - ktiro now operates a stateful service, with backups, upgrades and restores.
 - Git and the projection can drift. The projection has to be rebuildable from git, and git wins.
 - Until the managed work happens, `gcp-iam` and `aws-iam` are stubs that nothing exercises.
+- Every client must present a certificate, so a chart that can't mount one needs a post-renderer, and cert-manager is a
+  dependency of the in-cluster database.
 - Portable SQL rules out some conveniences: extensions the managed services forbid, and anything that needs a superuser.
 
 ### Follow-ups
