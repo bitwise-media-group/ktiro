@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2](https://github.com/bitwise-media-group/ktiro/compare/template-toolchain--v0.1.1...template-toolchain--v0.1.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update dependency https://github.com/bitwise-media-group/toolchain to v4.3.1 ([#24](https://github.com/bitwise-media-group/ktiro/issues/24)) ([dac1c9b](https://github.com/bitwise-media-group/ktiro/commit/dac1c9b3ae56fb46a63137d2b666e96795c967ce))
+* **deps:** update the toolchain baseline to v4.3.0 ([728ccb2](https://github.com/bitwise-media-group/ktiro/commit/728ccb25e588f403f052075c887dd8b755ac5755))
+
 ## [0.1.1](https://github.com/bitwise-media-group/ktiro/compare/template-toolchain--v0.1.0...template-toolchain--v0.1.1) (2026-11-29)
 
 

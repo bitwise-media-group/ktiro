@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.0](https://github.com/bitwise-media-group/ktiro/compare/v0.1.1...v0.2.0) (2026-12-05)
+
+
+### Features
+
+* **store:** add the cert auth mode ([15befaf](https://github.com/bitwise-media-group/ktiro/commit/15befaf0fa7aa4938dbe485fbee796980b482cdf))
+
+
+### Bug Fixes
+
+* **deps:** update aws-actions/configure-aws-credentials action to v6.3.2 ([#31](https://github.com/bitwise-media-group/ktiro/issues/31)) ([39bf802](https://github.com/bitwise-media-group/ktiro/commit/39bf8023471790e156af9f08f02c8438d8bb2bdb))
+* **deps:** update aws-sdk-go-v2 monorepo ([#28](https://github.com/bitwise-media-group/ktiro/issues/28)) ([c47aedf](https://github.com/bitwise-media-group/ktiro/commit/c47aedf4f0f926604c4da750213aba02d44ab51f))
+* **deps:** update aws-sdk-go-v2 monorepo ([#32](https://github.com/bitwise-media-group/ktiro/issues/32)) ([0d9ccba](https://github.com/bitwise-media-group/ktiro/commit/0d9ccba9d390bcf93b94e2d97a5a1cab6520a102))
+* **deps:** update dependency jdx/mise to v2026.11.16 ([#30](https://github.com/bitwise-media-group/ktiro/issues/30)) ([ed84ad4](https://github.com/bitwise-media-group/ktiro/commit/ed84ad4494b9c27b4629eb6805b858d3511737de))
+* **deps:** update dependency jdx/mise to v2026.12.0 ([#33](https://github.com/bitwise-media-group/ktiro/issues/33)) ([56c4bdb](https://github.com/bitwise-media-group/ktiro/commit/56c4bdbc37d8408f9299951752ffc5911691de80))
+* **deps:** update jdx/mise-action action to v5.4.0 ([#29](https://github.com/bitwise-media-group/ktiro/issues/29)) ([d139578](https://github.com/bitwise-media-group/ktiro/commit/d13957894f96b0da5a6962f9e6dd5ff588aa8376))
+* **deps:** update jdx/mise-action action to v5.5.0 ([#35](https://github.com/bitwise-media-group/ktiro/issues/35)) ([c1f0568](https://github.com/bitwise-media-group/ktiro/commit/c1f0568b41bcc9ac5bf7e362ebac76e3f8a11e9f))
+* **deps:** update module github.com/aws/aws-sdk-go-v2/config to v1.33.25 ([#34](https://github.com/bitwise-media-group/ktiro/issues/34)) ([0f3053c](https://github.com/bitwise-media-group/ktiro/commit/0f3053c67bf26da8eb4d3cff8e3af8d602f54ea8))
+* **deps:** update module github.com/go-git/go-git/v5 to v5.19.4 ([#36](https://github.com/bitwise-media-group/ktiro/issues/36)) ([5641da5](https://github.com/bitwise-media-group/ktiro/commit/5641da52503e6753f3110946012db1bbd14e3910))
+* **release:** build the prototype image from ui/Dockerfile ([78a1e8f](https://github.com/bitwise-media-group/ktiro/commit/78a1e8f7297a1cda9dd1e499e96d23aa8b8e158e))
+* **template:** never deliver a baseline's own .ktiro/ to a tenant ([97ae442](https://github.com/bitwise-media-group/ktiro/commit/97ae44275773c854e6cff1d2f31693cca34a5608))
+
 ## [0.1.1](https://github.com/bitwise-media-group/ktiro/compare/v0.1.0...v0.1.1) (2026-11-29)
 
 
