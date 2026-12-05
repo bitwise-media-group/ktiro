@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	cloud.google.com/go/kms v1.37.0
-	github.com/aws/aws-sdk-go-v2/config v1.33.25
+	github.com/aws/aws-sdk-go-v2/config v1.33.26
 	github.com/aws/aws-sdk-go-v2/service/kms v1.63.3
 	github.com/bmatcuk/doublestar/v4 v4.10.7
 	github.com/fergusstrange/embedded-postgres/v2 v2.0.1
