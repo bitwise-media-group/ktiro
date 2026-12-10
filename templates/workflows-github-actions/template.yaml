@@ -48,7 +48,7 @@ metadata:
 buildSystem: github-actions
 baseline:
   git: https://github.com/bitwise-media-group/github-workflows
-  ref: v8.5.0
+  ref: v8.5.1
   exclude: ["security/**"]
 # Each `from` is anchored on its configuration or code context (a YAML key,
 # a space-led `uses:`, a .gitmodules `url =`, a quoted TOML value), never a
