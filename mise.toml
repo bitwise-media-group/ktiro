@@ -38,7 +38,7 @@ includes = [
 # the controller-runtime minor pinned in go.mod. All four match patchy's pins
 # so the two module graphs stay aligned while code moves across.
 [tools]
-go = "1.27.4"
+go = "1.27.5"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.8.0"
 "go:sigs.k8s.io/controller-tools/cmd/controller-gen" = "v0.23.0"
 "go:sigs.k8s.io/controller-runtime/tools/setup-envtest" = "v0.25.3"
